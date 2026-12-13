@@ -68,22 +68,103 @@ projectRouterDb.get('/:id', async (req: Request, res: Response) =>
 
 projectRouterDb.post('/', async (req: Request, res: Response) =>
 {
-    const{name, description, status, start_date, end_date, owner_id} = req.body;
+    const {
+        name,
+        description,
+        status,
+        start_date,
+        end_date,
+        owner_id
+    } = req.body;
 
-    const error = validateProject(name, description, status, start_date, end_date, owner_id);
-
-    if (error)
-{
-    res.status(400).json({ error });
-    return;
-}
-
-    const project = await db.get<ProjectDb>(
-        'INSERT INTO projects (name, description, status, start_date, end_date, owner_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id, name, description, status, start_date AS startDate, end_date AS endDate, owner_id AS ownerId',
-        [name, description, status, start_date, end_date, owner_id]
+    const error = validateProject(
+        name,
+        description,
+        status,
+        start_date,
+        end_date,
+        owner_id
     );
 
-    res.status(201).json(project);
+    if (error)
+    {
+        res.status(400).json({ error });
+        return;
+    }
+
+    // Check whether the owner exists
+    const owner = await db.get(
+        'SELECT id FROM users WHERE id = ?',
+        owner_id
+    );
+
+    if (!owner)
+    {
+        res.status(404).json({
+            error: `User with id ${owner_id} not found`
+        });
+        return;
+    }
+
+    try
+    {
+        await db.exec('BEGIN TRANSACTION');
+
+        // Create the project
+        const project = await db.get<ProjectDb>(
+            `
+            INSERT INTO projects
+                (name, description, status, start_date, end_date, owner_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+            RETURNING
+                id,
+                name,
+                description,
+                status,
+                start_date AS startDate,
+                end_date AS endDate,
+                owner_id AS ownerId
+            `,
+            [
+                name.trim(),
+                description.trim(),
+                status,
+                start_date,
+                end_date,
+                owner_id
+            ]
+        );
+
+        if (!project)
+        {
+            throw new Error('Project creation failed');
+        }
+
+        // Automatically register the owner as a member
+        await db.run(
+            `
+            INSERT INTO project_members
+                (project_id, user_id, role)
+            VALUES (?, ?, ?)
+            `,
+            [project.id, owner_id, 'Owner']
+        );
+
+        // Save both operations
+        await db.exec('COMMIT');
+
+        res.status(201).json(project);
+    }
+    catch (error)
+    {
+        await db.exec('ROLLBACK').catch(() => {});
+
+        console.error('Project creation failed:', error);
+
+        res.status(500).json({
+            error: 'Failed to create project'
+        });
+    }
 });
 
 projectRouterDb.put('/:id', async (req: Request, res: Response) =>
