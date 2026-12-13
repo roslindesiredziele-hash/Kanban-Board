@@ -256,3 +256,87 @@ projectMemberRouterDb.put('/:projectId/members/:userId',
 
     res.json(updatedMember);
 });
+
+projectMemberRouterDb.delete('/:projectId/members/:userId',
+    async (req: Request, res: Response) =>
+{
+    const projectId = Number(req.params.projectId);
+    const userId = Number(req.params.userId);
+
+    // Validate project ID
+    if (!Number.isInteger(projectId) || projectId <= 0)
+    {
+        res.status(400).json({
+            error: 'Invalid project ID'
+        });
+        return;
+    }
+
+    // Validate user ID
+    if (!Number.isInteger(userId) || userId <= 0)
+    {
+        res.status(400).json({
+            error: 'Invalid user ID'
+        });
+        return;
+    }
+
+    // Check whether the project exists
+    const project = await db.get<{ owner_id: number }>(
+        'SELECT owner_id FROM projects WHERE id = ?',
+        projectId
+    );
+
+    if (!project)
+    {
+        res.status(404).json({
+            error: `Project with id ${projectId} not found`
+        });
+        return;
+    }
+
+    // Protect the project owner
+    if (project.owner_id === userId)
+    {
+        res.status(409).json({
+            error: 'Cannot remove the project owner'
+        });
+        return;
+    }
+
+    // Delete membership
+    const deletedMember = await db.get<{
+        projectId: number;
+        userId: number;
+        role: string;
+    }>(
+        `
+        DELETE FROM project_members
+        WHERE project_id = ?
+          AND user_id = ?
+        RETURNING
+            project_id AS projectId,
+            user_id AS userId,
+            role
+        `,
+        [projectId, userId]
+    );
+
+    // Check whether membership existed
+    if (!deletedMember)
+    {
+        res.status(404).json({
+            error: 'Project membership not found'
+        });
+        return;
+    }
+
+    console.log(
+        `User ${userId} removed from project ${projectId}`
+    );
+
+    res.status(200).json({
+        message: 'Project member removed successfully',
+        member: deletedMember
+    });
+});
