@@ -156,3 +156,103 @@ projectMemberRouterDb.post('/:projectId/members',
 
     res.status(201).json(member);
 });
+
+projectMemberRouterDb.put('/:projectId/members/:userId',
+    async (req: Request, res: Response) =>
+{
+    const projectId = Number(req.params.projectId);
+    const userId = Number(req.params.userId);
+
+    // Validate project ID
+    if (!Number.isInteger(projectId) || projectId <= 0)
+    {
+        res.status(400).json({
+            error: 'Invalid project ID'
+        });
+        return;
+    }
+
+    // Validate user ID
+    if (!Number.isInteger(userId) || userId <= 0)
+    {
+        res.status(400).json({
+            error: 'Invalid user ID'
+        });
+        return;
+    }
+
+    const { role } = req.body;
+
+    // Validate membership role
+    if (
+        role !== 'Owner' &&
+        role !== 'Manager' &&
+        role !== 'Member'
+    )
+    {
+        res.status(400).json({
+            error: 'Invalid membership role'
+        });
+        return;
+    }
+
+    // Check whether project exists
+    const project = await db.get<{ owner_id: number }>(
+        'SELECT owner_id FROM projects WHERE id = ?',
+        projectId
+    );
+
+    if (!project)
+    {
+        res.status(404).json({
+            error: `Project with id ${projectId} not found`
+        });
+        return;
+    }
+
+    // Protect project ownership
+    if (userId === project.owner_id && role !== 'Owner')
+    {
+        res.status(409).json({
+            error: 'The project owner cannot be demoted'
+        });
+        return;
+    }
+
+    if (userId !== project.owner_id && role === 'Owner')
+    {
+        res.status(409).json({
+            error: 'Only the project owner can have the Owner role'
+        });
+        return;
+    }
+
+    // Update existing membership
+    const updatedMember = await db.get<{
+        projectId: number;
+        userId: number;
+        role: string;
+    }>(
+        `
+        UPDATE project_members
+        SET role = ?
+        WHERE project_id = ?
+          AND user_id = ?
+        RETURNING
+            project_id AS projectId,
+            user_id AS userId,
+            role
+        `,
+        [role, projectId, userId]
+    );
+
+    if (!updatedMember)
+    {
+        res.status(404).json({
+            error: 'Project membership not found'
+        });
+        return;
+    }
+
+    res.json(updatedMember);
+});
