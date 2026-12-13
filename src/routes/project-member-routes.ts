@@ -40,3 +40,119 @@ projectMemberRouterDb.get('/:projectId/members',
 
     res.json(members);
 });
+
+projectMemberRouterDb.post('/:projectId/members',
+    async (req: Request, res: Response) =>
+{
+    const projectId = Number(req.params.projectId);
+
+    // Validate project ID
+    if (!Number.isInteger(projectId) || projectId <= 0)
+    {
+        res.status(400).json({
+            error: 'Invalid project ID'
+        });
+        return;
+    }
+
+    const { userId, role } = req.body;
+
+    // Validate user ID
+    if (typeof userId !== 'number' ||
+        !Number.isInteger(userId) ||
+        userId <= 0)
+    {
+        res.status(400).json({
+            error: 'Invalid user ID'
+        });
+        return;
+    }
+
+    // Validate membership role
+    if (role !== 'Owner' &&
+        role !== 'Manager' &&
+        role !== 'Member')
+    {
+        res.status(400).json({
+            error: 'Invalid membership role'
+        });
+        return;
+    }
+
+    // Check whether project exists
+    const project = await db.get(
+        'SELECT id, owner_id FROM projects WHERE id = ?',
+        projectId
+    );
+
+    if (!project)
+    {
+        res.status(404).json({
+            error: `Project with id ${projectId} not found`
+        });
+        return;
+    }
+
+    // Check whether user exists
+    const user = await db.get(
+        'SELECT id FROM users WHERE id = ?',
+        userId
+    );
+
+    if (!user)
+    {
+        res.status(404).json({
+            error: `User with id ${userId} not found`
+        });
+        return;
+    }
+
+    // Keep project ownership consistent
+    if (role === 'Owner' && project.owner_id !== userId)
+    {
+        res.status(409).json({
+            error: 'Only the project owner can have the Owner role'
+        });
+        return;
+    }
+
+    if (userId === project.owner_id && role !== 'Owner')
+    {
+        res.status(409).json({
+            error: 'The project owner must have the Owner role'
+        });
+        return;
+    }
+
+    // Check for existing membership
+    const existingMember = await db.get(
+        `SELECT 1
+         FROM project_members
+         WHERE project_id = ? AND user_id = ?`,
+        [projectId, userId]
+    );
+
+    if (existingMember)
+    {
+        res.status(409).json({
+            error: 'User is already a member of this project'
+        });
+        return;
+    }
+
+    // Insert membership
+    const member = await db.get(
+        `
+        INSERT INTO project_members
+            (project_id, user_id, role)
+        VALUES (?, ?, ?)
+        RETURNING
+            project_id AS projectId,
+            user_id AS userId,
+            role
+        `,
+        [projectId, userId, role]
+    );
+
+    res.status(201).json(member);
+});
