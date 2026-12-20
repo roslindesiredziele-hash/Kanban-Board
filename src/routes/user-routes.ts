@@ -1,79 +1,89 @@
-import { Router, Request, Response} from "express";
+import { Router, Request, Response } from "express";
 import { UserDb } from "../models/user_model.ts";
 import { db } from "../db.ts";
 
 export const userRouterDb = Router();
 
-userRouterDb.get('/', async (req: Request, res: Response) => 
-{
+userRouterDb.get('/', async (req: Request, res: Response) => {
     const userList = await db.all<UserDb[]>('SELECT id, name, email, username, role FROM users ORDER BY role');
     res.json(userList);
 });
 
-userRouterDb.get('/:id', async (req: Request, res: Response) => 
-{
+userRouterDb.get('/:id', async (req: Request, res: Response) => {
     const num = Number(req.params.id);
 
-    if(!Number.isInteger(num) || num <= 0)
-    {
+    if (!Number.isInteger(num) || num <= 0) {
         console.log(`wrong id requested: ${req.params.id}`);
-        res.status(400).json({error: `wrong id requested: ${req.params.id}`});
-    }else 
-    {
-        const user = await db .get<UserDb>('SELECT id, name, email, username, role FROM users WHERE id = ?', num);
-        if(!user)
-        {
-            res.status(404).json({error: `user with id ${num} not found`});
-        } else
-        {
+        res.status(400).json({ error: `wrong id requested: ${req.params.id}` });
+    } else {
+        const user = await db.get<UserDb>('SELECT id, name, email, username, role FROM users WHERE id = ?', num);
+        if (!user) {
+            res.status(404).json({ error: `user with id ${num} not found` });
+        } else {
             res.json(user);
         }
     }
 });
 
-function validateUser(name: unknown, email: unknown, username: unknown, passwordHash: unknown, role: unknown): string | null
-{
-    if(typeof name !== 'string' || name.trim() === '')
-    {
+function validateUser(name: unknown, email: unknown, username: unknown, passwordHash: unknown, role: unknown): string | null {
+    if (typeof name !== 'string' || name.trim() === '') {
         return 'wrong name';
     }
 
-    if(typeof email !== 'string' || email.trim() === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    {
+    if (typeof email !== 'string' || email.trim() === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return 'wrong email';
     }
-    
-    if(typeof username !== 'string' || username.trim() === '' || username.length < 3  || username.length > 20 || !/^[A-Za-z0-9._-]+$/.test(username))
-    {
+
+    if (typeof username !== 'string' || username.trim() === '' || username.length < 3 || username.length > 20 || !/^[A-Za-z0-9._-]+$/.test(username)) {
         return 'wrong username';
     }
 
-    if(typeof passwordHash !== 'string' || passwordHash.trim() === '')
-    {
+    if (typeof passwordHash !== 'string' || passwordHash.trim() === '') {
         return 'wrong password hash';
     }
 
-    if(role !== 'Administrator' && role !== 'Manager' && role !== 'Member')
-    {
+    if (role !== 'Administrator' && role !== 'Manager' && role !== 'Member') {
         return 'wrong role';
     }
 
     return null;
 };
 
-userRouterDb.post('/', async (req: Request, res: Response) =>
-{
-    const{name, email, username, passwordHash, role} = req.body;
+userRouterDb.post('/', async (req: Request, res: Response) => {
+    const { name, email, username, passwordHash, role } = req.body;
 
     const error = validateUser(name, email, username, passwordHash, role);
 
-    if (error)
-{
-    res.status(400).json({ error });
-    return;
-}
+    if (error) {
+        res.status(400).json({ error });
+        return;
+    }
 
- const cleanedUsername = username.trim();
+    const cleanedUsername = username.trim();
+
+    const existingEmail = await db.get(
+        'SELECT id FROM users WHERE email = ?',
+        email
+    );
+
+    if (existingEmail) {
+        res.status(409).json({
+            error: 'Email already exists'
+        });
+        return;
+    }
+
+    const existingUsername = await db.get(
+        'SELECT id FROM users WHERE username = ?',
+        cleanedUsername
+    );
+
+    if (existingUsername) {
+        res.status(409).json({
+            error: 'Username already exists'
+        });
+        return;
+    }
 
     const user = await db.get<UserDb>(
         'INSERT INTO users (name, email, username, passwordHash, role) VALUES (?, ?, ?, ?, ?) RETURNING id, name, email, username, role',
@@ -83,29 +93,50 @@ userRouterDb.post('/', async (req: Request, res: Response) =>
     res.status(201).json(user);
 });
 
-userRouterDb.put('/:id', async (req: Request, res: Response) =>
-{
+userRouterDb.put('/:id', async (req: Request, res: Response) => {
     const num = Number(req.params.id);
 
-     if (!Number.isInteger(num) || num <= 0)
-    {
+    if (!Number.isInteger(num) || num <= 0) {
         res.status(400).json({
             error: `wrong id requested: ${req.params.id}`
         });
         return;
     }
 
-    const {name, email, username, passwordHash, role} = req.body;
+    const { name, email, username, passwordHash, role } = req.body;
 
     const error = validateUser(name, email, username, passwordHash, role);
 
-    if (error)
-    {
+    if (error) {
         res.status(400).json({ error });
         return;
     }
 
     const cleanedUsername = username.trim();
+
+    const existingEmail = await db.get(
+        'SELECT id FROM users WHERE email = ? AND id != ?',
+        [email, num]
+    );
+
+    if (existingEmail) {
+        res.status(409).json({
+            error: 'Email already exists'
+        });
+        return;
+    }
+
+    const existingUsername = await db.get(
+    'SELECT id FROM users WHERE username = ? AND id != ?',
+    [cleanedUsername, num]
+);
+
+if (existingUsername) {
+    res.status(409).json({
+        error: 'Username already exists'
+    });
+    return;
+}
 
     const updatedUser = await db.get<UserDb>(
         `
@@ -125,9 +156,8 @@ userRouterDb.put('/:id', async (req: Request, res: Response) =>
             role
         `,
         [name, email, cleanedUsername, passwordHash, role, num]);
-        
-        if (!updatedUser)
-    {
+
+    if (!updatedUser) {
         res.status(404).json({
             error: `user with id ${num} not found`
         });
@@ -137,14 +167,24 @@ userRouterDb.put('/:id', async (req: Request, res: Response) =>
     res.json(updatedUser);
 });
 
-userRouterDb.delete('/:id', async (req: Request, res: Response) =>
-{
+userRouterDb.delete('/:id', async (req: Request, res: Response) => {
     const num = Number(req.params.id);
 
-    if (!Number.isInteger(num) || num <= 0)
-    {
+    if (!Number.isInteger(num) || num <= 0) {
         res.status(400).json({
             error: `wrong id requested: ${req.params.id}`
+        });
+        return;
+    }
+
+    const ownedProject = await db.get(
+        'SELECT id FROM projects WHERE owner_id = ? LIMIT 1',
+        num
+    );
+
+    if (ownedProject) {
+        res.status(409).json({
+            error: 'Cannot delete user because they own one or more projects'
         });
         return;
     }
@@ -163,8 +203,7 @@ userRouterDb.delete('/:id', async (req: Request, res: Response) =>
         num
     );
 
-    if (!user)
-    {
+    if (!user) {
         res.status(404).json({
             error: `user with id ${num} not found`
         });
@@ -174,14 +213,5 @@ userRouterDb.delete('/:id', async (req: Request, res: Response) =>
     await db.run('DELETE FROM users WHERE id = ?', num);
 
     console.log(`User with id ${num} deleted successfully`);
-     res.json({message: `user with id ${num} deleted successfully`});
-});
-
-userRouterDb.delete('/', async (req: Request, res: Response) =>
-{
-    await db.run('DELETE FROM users');
-
-    await db.run(`DELETE FROM sqlite_sequence WHERE name = 'users'`);
-    console.log('All users deleted successfully');
-    res.json({message:'All users deleted successfully'});
+    res.json({ message: `user with id ${num} deleted successfully` });
 });

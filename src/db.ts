@@ -1,5 +1,8 @@
 import sqlite3 from "sqlite3";
 import { open } from "sqlite";
+import fs from 'node:fs';
+
+fs.mkdirSync('./data', { recursive: true });
 
 export const db = await open(
 {

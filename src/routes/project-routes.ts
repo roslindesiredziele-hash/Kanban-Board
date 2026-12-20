@@ -1,73 +1,83 @@
-import { Router, Request, Response} from "express";
-import {ProjectDb } from "../models/project_model.ts";
+import { Router, Request, Response } from "express";
+import { ProjectDb } from "../models/project_model.ts";
 import { db } from "../db.ts";
 
 export const projectRouterDb = Router();
 
-function validateProject(name: unknown, description: unknown, status: unknown, start_date: unknown, end_date: unknown, owner_id: unknown): string | null
-{
-    if (typeof name !== 'string' || name.trim() === '' || name.length < 5)
-    {
+function isValidDate(value: unknown): value is string {
+    if (typeof value !== 'string') {
+        return false;
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return false;
+    }
+
+    const [year, month, day] = value.split('-').map(Number);
+
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return (
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day
+    );
+}
+
+function validateProject(name: unknown, description: unknown, status: unknown, start_date: unknown, end_date: unknown, owner_id: unknown): string | null {
+    if (typeof name !== 'string' || name.trim() === '' || name.length < 5) {
         return 'wrong project name';
     }
 
-    if (typeof description !== 'string' || description.trim() === '' || description.length < 20)
-    {
+    if (typeof description !== 'string' || description.trim() === '' || description.length < 20) {
         return 'wrong description';
     }
 
-    if (status !== 'Active' && status !== 'Pending' && status !== 'Completed' && status !== 'Archived')
-    {
+    if (status !== 'Active' && status !== 'Pending' && status !== 'Completed' && status !== 'Archived') {
         return 'wrong status';
     }
 
-    if (typeof start_date !== 'string' || start_date.trim() === '')
-    {
+    if (!isValidDate(start_date)) {
         return 'wrong start date';
     }
 
-    if (typeof end_date !== 'string' || end_date.trim() === '')
-    {
+    if (!isValidDate(end_date)) {
         return 'wrong end date';
     }
 
-    if (typeof owner_id !== 'number' || !Number.isInteger(owner_id) || owner_id <= 0)
-    {
+    if (end_date < start_date) {
+        return 'end date cannot be earlier than start date';
+    }
+
+    if (typeof owner_id !== 'number' || !Number.isInteger(owner_id) || owner_id <= 0) {
         return 'wrong owner id';
     }
 
     return null;
 }
 
-projectRouterDb.get('/', async (req: Request, res: Response) => 
-{
+projectRouterDb.get('/', async (req: Request, res: Response) => {
     const projectList = await db.all<ProjectDb[]>('SELECT id, name, description, status, start_date AS startDate, end_date AS endDate, owner_id AS ownerId FROM projects ORDER BY name');
     res.json(projectList);
 });
 
-projectRouterDb.get('/:id', async (req: Request, res: Response) => 
-{
+projectRouterDb.get('/:id', async (req: Request, res: Response) => {
     const num = Number(req.params.id);
 
-    if(!Number.isInteger(num) || num <= 0)
-    {
+    if (!Number.isInteger(num) || num <= 0) {
         console.log(`wrong id requested: ${req.params.id}`);
-        res.status(400).json({error: `wrong id requested: ${req.params.id}`});
-    }else 
-    {
-        const project = await db .get<ProjectDb>('SELECT id, name, description, status, start_date AS startDate, end_date AS endDate, owner_id AS ownerId FROM projects WHERE id = ?', num);
-        if(!project)
-        {
-            res.status(404).json({error: `project with id ${num} not found`});
-        } else
-        {
+        res.status(400).json({ error: `wrong id requested: ${req.params.id}` });
+    } else {
+        const project = await db.get<ProjectDb>('SELECT id, name, description, status, start_date AS startDate, end_date AS endDate, owner_id AS ownerId FROM projects WHERE id = ?', num);
+        if (!project) {
+            res.status(404).json({ error: `project with id ${num} not found` });
+        } else {
             res.json(project);
         }
     }
 });
 
-projectRouterDb.post('/', async (req: Request, res: Response) =>
-{
+projectRouterDb.post('/', async (req: Request, res: Response) => {
     const {
         name,
         description,
@@ -86,8 +96,7 @@ projectRouterDb.post('/', async (req: Request, res: Response) =>
         owner_id
     );
 
-    if (error)
-    {
+    if (error) {
         res.status(400).json({ error });
         return;
     }
@@ -98,16 +107,14 @@ projectRouterDb.post('/', async (req: Request, res: Response) =>
         owner_id
     );
 
-    if (!owner)
-    {
+    if (!owner) {
         res.status(404).json({
             error: `User with id ${owner_id} not found`
         });
         return;
     }
 
-    try
-    {
+    try {
         await db.exec('BEGIN TRANSACTION');
 
         // Create the project
@@ -135,8 +142,7 @@ projectRouterDb.post('/', async (req: Request, res: Response) =>
             ]
         );
 
-        if (!project)
-        {
+        if (!project) {
             throw new Error('Project creation failed');
         }
 
@@ -155,9 +161,8 @@ projectRouterDb.post('/', async (req: Request, res: Response) =>
 
         res.status(201).json(project);
     }
-    catch (error)
-    {
-        await db.exec('ROLLBACK').catch(() => {});
+    catch (error) {
+        await db.exec('ROLLBACK').catch(() => { });
 
         console.error('Project creation failed:', error);
 
@@ -167,24 +172,42 @@ projectRouterDb.post('/', async (req: Request, res: Response) =>
     }
 });
 
-projectRouterDb.put('/:id', async (req: Request, res: Response) =>
-{
+projectRouterDb.put('/:id', async (req: Request, res: Response) => {
     const num = Number(req.params.id);
 
-     if (!Number.isInteger(num) || num <= 0)
-    {
+    if (!Number.isInteger(num) || num <= 0) {
         res.status(400).json({
             error: `wrong id requested: ${req.params.id}`
         });
         return;
     }
 
-    const {name, description, status, start_date, end_date, owner_id} = req.body;
+    const existingProject = await db.get<{ owner_id: number }>(
+        'SELECT owner_id FROM projects WHERE id = ?',
+        num);
 
-    const error = validateProject(name, description, status, start_date, end_date, owner_id);
+    if (!existingProject) {
+        res.status(404).json({
+            error: `Project with id ${num} not found`
+        });
+        return;
+    }
 
-    if (error)
-    {
+    if (
+        req.body.owner_id !== undefined &&
+        req.body.owner_id !== existingProject.owner_id
+    ) {
+        res.status(409).json({
+            error: 'Project ownership cannot be changed through PUT'
+        });
+        return;
+    }
+
+    const { name, description, status, start_date, end_date } = req.body;
+
+    const error = validateProject(name, description, status, start_date, end_date, existingProject.owner_id);
+
+    if (error) {
         res.status(400).json({ error });
         return;
     }
@@ -197,15 +220,13 @@ projectRouterDb.put('/:id', async (req: Request, res: Response) =>
             description = ?,
             status = ?,
             start_date = ?,
-            end_date = ?,
-            owner_id = ?
+            end_date = ?
         WHERE id = ?
         RETURNING id, name, description, status, start_date AS startDate, end_date AS endDate, owner_id AS ownerId
         `,
-        [name, description, status, start_date, end_date, owner_id, num]);
-        
-        if (!updatedproject)
-    {
+        [name.trim(), description.trim(), status, start_date, end_date, num]);
+
+    if (!updatedproject) {
         res.status(404).json({
             error: `project with id ${num} not found`
         });
@@ -215,12 +236,10 @@ projectRouterDb.put('/:id', async (req: Request, res: Response) =>
     res.json(updatedproject);
 });
 
-projectRouterDb.delete('/:id', async (req: Request, res: Response) =>
-{
+projectRouterDb.delete('/:id', async (req: Request, res: Response) => {
     const num = Number(req.params.id);
 
-    if (!Number.isInteger(num) || num <= 0)
-    {
+    if (!Number.isInteger(num) || num <= 0) {
         res.status(400).json({
             error: `wrong id requested: ${req.params.id}`
         });
@@ -236,8 +255,7 @@ projectRouterDb.delete('/:id', async (req: Request, res: Response) =>
         num
     );
 
-    if (!project)
-    {
+    if (!project) {
         res.status(404).json({
             error: `project with id ${num} not found`
         });
@@ -247,14 +265,5 @@ projectRouterDb.delete('/:id', async (req: Request, res: Response) =>
     await db.run('DELETE FROM projects WHERE id = ?', num);
 
     console.log(`project with id ${num} deleted successfully`);
-     res.json({message: `project with id ${num} deleted successfully`});
-});
-
-projectRouterDb.delete('/', async (req: Request, res: Response) =>
-{
-    await db.run('DELETE FROM projects');
-
-    await db.run(`DELETE FROM sqlite_sequence WHERE name = 'projects'`);
-    console.log('All projects deleted successfully');
-    res.json({message:'All projects deleted successfully'});
+    res.json({ message: `project with id ${num} deleted successfully` });
 });

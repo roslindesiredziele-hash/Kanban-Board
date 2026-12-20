@@ -18,5 +18,5 @@ app.use('/api/projects', projectMemberRouterDb);
 
 app.listen(port, () =>
 {
-    console.log(`My server is running at http://localhost:${port}/api/`);
+    console.log(`My server is running at http://localhost:${port}/`);
 });
