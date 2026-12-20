@@ -26,6 +26,8 @@ Implemented:
 - Complete Project CRUD API
 - Foreign key relationships
 - Project ownership support
+- Project membership CRUD API and automatic owner membership on project creation
+- Transactional project creation to keep project and owner membership consistent
 - Project membership schema
 
 ---
@@ -270,13 +272,12 @@ Passwords are hashed using bcrypt before storage.
 
 ## Planned Next Steps
 
-- Project membership endpoints
 - Task entity
 - Labels
 - Comments
 - Authentication
 - Authorization
-- API testing
+- Automated API tests (not yet implemented)
 - Angular frontend
 - Kanban board interface
 - Drag-and-drop task management
@@ -289,7 +290,7 @@ Passwords are hashed using bcrypt before storage.
 
 The current implementation provides the foundational backend architecture of the Kanban Board system. User management, project management, validation, database design, project ownership, project membership modeling, and sample data generation have been implemented.
 
-Task management, authentication, authorization, automated testing, and frontend functionality remain under active development.
+Task management, authentication, authorization, automated API testing, and frontend functionality remain under active development. A GitHub Actions workflow currently verifies that the TypeScript backend compiles; it does not yet execute API tests.
 
 ---
 
