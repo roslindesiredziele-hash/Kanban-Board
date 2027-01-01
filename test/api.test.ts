@@ -141,6 +141,12 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   }, managerToken);
   assert.equal(task.response.status, 201);
   const taskId = task.data.id;
+  const task2 = await request("/projects/" + projectId + "/tasks", "POST", {
+    title: "Another workflow task", description: "Second task for pagination and My Tasks ordering.",
+    priority: "low", due_date: "2027-02-01", assignee_id: memberId
+  }, managerToken);
+  assert.equal(task2.response.status, 201);
+  const task2Id = task2.data.id;
   const invalidAssignee = await request("/projects/" + projectId + "/tasks", "POST", {
     title: "Invalid assignee task", description: "The assignee is not a member of this project.",
     priority: "medium", assignee_id: 99999
@@ -165,6 +171,12 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const advancedFilter = await request("/projects/" + projectId + "/tasks?assignee=" + memberId + "&label=" + label.data.id + "&dueBefore=2026-12-31&sort=title&order=asc&page=1&limit=1", "GET", undefined, memberToken);
   assert.equal(advancedFilter.response.status, 200);
   assert.equal(advancedFilter.data.total, 1);
+  const firstPage = await request("/projects/" + projectId + "/tasks?q=workflow&sort=title&order=asc&page=1&limit=1", "GET", undefined, memberToken);
+  const secondPage = await request("/projects/" + projectId + "/tasks?q=workflow&sort=title&order=asc&page=2&limit=1", "GET", undefined, memberToken);
+  assert.equal(firstPage.data.total, 2);
+  assert.equal(firstPage.data.items.length, 1);
+  assert.equal(secondPage.data.items.length, 1);
+  assert.notEqual(firstPage.data.items[0].id, secondPage.data.items[0].id);
 
   const comment = await request("/tasks/" + taskId + "/comments", "POST", { text: "I have started this task." }, memberToken);
   assert.equal(comment.response.status, 201);
@@ -201,9 +213,12 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const completedAgain = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
   assert.equal(completedAgain.response.status, 200);
   const myTasks = await request("/my-tasks", "GET", undefined, memberToken);
-  assert.equal(myTasks.data.length, 1);
+  assert.equal(myTasks.data.length, 2);
   assert.equal(myTasks.data[0].status, "done");
+  assert.ok(myTasks.data[0].due_date < myTasks.data[1].due_date);
 
+  const managerDeleteSecondTask = await request("/tasks/" + task2Id, "DELETE", undefined, managerToken);
+  assert.equal(managerDeleteSecondTask.response.status, 204);
   const blockedRemoval = await request("/projects/" + projectId + "/members/" + memberId, "DELETE", undefined, managerToken);
   assert.equal(blockedRemoval.response.status, 409);
   const unassign = await request("/tasks/" + taskId, "PUT", { assignee_id: null }, managerToken);
