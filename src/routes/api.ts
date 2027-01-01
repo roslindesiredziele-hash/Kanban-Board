@@ -80,7 +80,7 @@ apiRouter.delete("/projects/:id/members/:userId",async(req:Req,res)=>{
  if(!await guard(pid,req,res,true))return;
  const p=await db.get<any>("SELECT owner_id FROM projects WHERE id=?",pid);
  if(p.owner_id===uid)return fail(res,409,"Cannot remove project owner");
- const assigned=await db.get<any>("SELECT COUNT(*) count FROM tasks WHERE project_id=? AND assignee_id=? AND status<>'done'",[pid,uid]);
+ const assigned=await db.get<any>("SELECT COUNT(*) count FROM tasks WHERE project_id=? AND assignee_id=?",[pid,uid]);
  if(assigned.count)return fail(res,409,"Reassign or complete this member's open tasks before removing them");
  const result=await db.run("DELETE FROM project_members WHERE project_id=? AND user_id=?",[pid,uid]);
  if(!result.changes)return fail(res,404,"Membership not found");
