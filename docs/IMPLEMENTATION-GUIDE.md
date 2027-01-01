@@ -57,6 +57,7 @@ Project creation uses a transaction:
 If either insert fails, the transaction is rolled back. This prevents a project from being created without its owner membership.
 
 A task assignee must be a member of the same project. Removing a member who is still assigned to a task is rejected until the task is reassigned. This preserves the assignee-membership invariant.
+The API uses SQLite write transactions for task creation/updates, membership removal, project deletion and account deletion. Membership and assignee checks occur inside the same transaction as the write, preventing concurrent requests from creating an orphaned assignment or deleting a project while a task is being added.
 
 Project ownership is not accepted in the ordinary project update payload. This prevents a client from transferring ownership through a normal settings update.
 
