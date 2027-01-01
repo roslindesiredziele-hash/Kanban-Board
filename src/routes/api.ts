@@ -11,6 +11,7 @@ const fail=(r:Response,s:number,e:string)=>r.status(s).json({error:e});
 const id=(v:string)=>/^[1-9]\d*$/.test(v)?Number(v):NaN;
 const states=["todo","in progress","review","done"];
 const priorities=["low","medium","high","urgent"];
+const validDate=(v:any)=>v==null||(typeof v==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v);
 const transitions:Record<string,string[]>={"todo":["in progress"],"in progress":["todo","review"],"review":["in progress","done"],"done":["review"]};
 
 async function auth(req:Req,res:Response,next:NextFunction){
@@ -72,7 +73,7 @@ apiRouter.post("/projects/:id/archive",async(req:Req,res)=>{const pid=id(req.par
 apiRouter.get("/projects/:id/members",async(req:Req,res)=>{const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;res.json(await db.all("SELECT u.id,u.name,u.email,u.username,pm.role FROM project_members pm JOIN users u ON u.id=pm.user_id WHERE pm.project_id=? ORDER BY u.name",pid));});
 apiRouter.post("/projects/:id/members",async(req:Req,res)=>{const pid=id(req.params.id),uid=req.body?.userId;if(!Number.isInteger(pid)||!Number.isInteger(uid)||uid<=0)return fail(res,400,"Invalid IDs");if(!await guard(pid,req,res,true))return;if(!await db.get("SELECT id FROM users WHERE id=?",uid))return fail(res,404,"User not found");try{res.status(201).json(await db.get("INSERT INTO project_members(project_id,user_id,role) VALUES(?,?,'Member') RETURNING project_id AS projectId,user_id AS userId,role",[pid,uid]));}catch(e:any){if(e?.code?.startsWith("SQLITE_CONSTRAINT"))return fail(res,409,"Already a project member");throw e;}});
 
-const taskSelect="SELECT t.*,u.name assignee_name,CASE WHEN t.due_date IS NOT NULL AND t.due_date<date('now') AND t.status<>'done' THEN 1 ELSE 0 END overdue,(SELECT group_concat(l.name,', ') FROM task_labels tl JOIN labels l ON l.id=tl.label_id WHERE tl.task_id=t.id) labels FROM tasks t LEFT JOIN users u ON u.id=t.assignee_id";
+const taskSelect="SELECT t.*,u.name assignee_name,CASE WHEN t.due_date IS NOT NULL AND t.due_date<date('now') AND t.status<>'done' THEN 1 ELSE 0 END overdue,(SELECT group_concat(l.name,', ') FROM task_labels tl JOIN labels l ON l.id=tl.label_id WHERE tl.task_id=t.id) labels FROM tasks t LEFT JOIN users u ON u.id=t.assignee_id JOIN projects p ON p.id=t.project_id";
 apiRouter.get("/projects/:id/tasks",async(req:Req,res)=>{
  const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;
  const w=["t.project_id=?"],v:any[]=[pid];for(const k of ["assignee","priority"]){if(req.query[k]){w.push(k==="assignee"?"t.assignee_id=?":"t.priority=?");v.push(k==="assignee"?Number(req.query[k]):String(req.query[k]));}}
@@ -84,7 +85,7 @@ apiRouter.get("/projects/:id/tasks",async(req:Req,res)=>{
 });
 apiRouter.post("/projects/:id/tasks",async(req:Req,res)=>{
  const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;const b=req.body||{};
- if(typeof b.title!=="string"||!b.title.trim()||!priorities.includes(b.priority||"medium")||!Array.isArray(b.labelIds||[]))return fail(res,400,"Invalid task data");
+ if(typeof b.title!=="string"||!b.title.trim()||!priorities.includes(b.priority||"medium")||!validDate(b.due_date)||!Array.isArray(b.labelIds||[]))return fail(res,400,"Invalid task data");
  if(b.assignee_id!=null&&!await db.get("SELECT 1 FROM project_members WHERE project_id=? AND user_id=?",[pid,b.assignee_id]))return fail(res,400,"Assignee must be a project member");
  await db.exec("BEGIN");try{const t=await db.get<any>("INSERT INTO tasks(project_id,title,description,priority,due_date,assignee_id,created_by) VALUES(?,?,?,?,?,?,?) RETURNING *",[pid,b.title.trim(),b.description||"",b.priority||"medium",b.due_date||null,b.assignee_id||null,req.user!.id]);for(const lid of b.labelIds||[]){if(!await db.get("SELECT id FROM labels WHERE id=? AND project_id=?",[lid,pid]))throw new Error("BAD_LABEL");await db.run("INSERT INTO task_labels(task_id,label_id) VALUES(?,?)",[t.id,lid]);}await db.exec("COMMIT");res.status(201).json(t);}catch(e:any){await db.exec("ROLLBACK");if(e.message==="BAD_LABEL")return fail(res,400,"Label must belong to this project");throw e;}
 });
@@ -99,7 +100,7 @@ apiRouter.get("/tasks/:id",async(req:Req,res)=>{
 });
 apiRouter.put("/tasks/:id",async(req:Req,res)=>{
  const tid=id(req.params.id);if(!Number.isInteger(tid))return fail(res,400,"Invalid task ID");const old=await db.get<any>("SELECT * FROM tasks WHERE id=?",tid);if(!old)return fail(res,404,"Task not found");const a=await access(old.project_id,req.user!);if(!a.member)return fail(res,404,"Task not found");if(!a.manager&&old.assignee_id!==req.user!.id)return fail(res,403,"Only the project manager or assignee can edit this task");
- const b=req.body||{},status=b.status??old.status,title=b.title??old.title,assignee=b.assignee_id===undefined?old.assignee_id:b.assignee_id;if(!states.includes(status)||!priorities.includes(b.priority??old.priority)||typeof title!=="string"||!title.trim())return fail(res,400,"Invalid task data");if(b.status!==undefined&&!a.manager&&!transitions[old.status].includes(status))return fail(res,403,"Status transition is not allowed");if(assignee!=null&&!await db.get("SELECT 1 FROM project_members WHERE project_id=? AND user_id=?",[old.project_id,assignee]))return fail(res,400,"Assignee must be a project member");
+ const b=req.body||{},status=b.status??old.status,title=b.title??old.title,assignee=b.assignee_id===undefined?old.assignee_id:b.assignee_id;if(!states.includes(status)||!priorities.includes(b.priority??old.priority)||typeof title!=="string"||!title.trim()||!validDate(b.due_date===undefined?old.due_date:b.due_date))return fail(res,400,"Invalid task data");if(b.status!==undefined&&!a.manager&&!transitions[old.status].includes(status))return fail(res,403,"Status transition is not allowed");if(assignee!=null&&!await db.get("SELECT 1 FROM project_members WHERE project_id=? AND user_id=?",[old.project_id,assignee]))return fail(res,400,"Assignee must be a project member");
  const t=await db.get<any>("UPDATE tasks SET title=?,description=?,priority=?,due_date=?,assignee_id=?,status=?,updated_at=CURRENT_TIMESTAMP WHERE id=? RETURNING *",[title.trim(),b.description??old.description,b.priority??old.priority,b.due_date===undefined?old.due_date:b.due_date,assignee,status,tid]);
  for(const f of ["status","assignee_id","due_date"])if(old[f]!==t[f])await db.run("INSERT INTO activity_log(project_id,task_id,user_id,field,old_value,new_value) VALUES(?,?,?,?,?,?)",[old.project_id,tid,req.user!.id,f,String(old[f]??""),String(t[f]??"")]);res.json(t);
 });
@@ -110,4 +111,30 @@ apiRouter.post("/projects/:id/labels",async(req:Req,res)=>{const pid=id(req.para
 apiRouter.delete("/labels/:id",async(req:Req,res)=>{const lid=id(req.params.id);if(!Number.isInteger(lid))return fail(res,400,"Invalid label ID");const l=await db.get<any>("SELECT project_id FROM labels WHERE id=?",lid);if(!l)return fail(res,404,"Label not found");if(!await guard(l.project_id,req,res,true))return;await db.run("DELETE FROM labels WHERE id=?",lid);res.status(204).end();});
 apiRouter.post("/tasks/:id/comments",async(req:Req,res)=>{const tid=id(req.params.id);if(!Number.isInteger(tid))return fail(res,400,"Invalid task ID");const t=await db.get<any>("SELECT project_id FROM tasks WHERE id=?",tid);if(!t)return fail(res,404,"Task not found");if(!await guard(t.project_id,req,res))return;const text=req.body?.text;if(typeof text!=="string"||!text.trim()||text.length>5000)return fail(res,400,"Comment must contain 1–5000 characters");res.status(201).json(await db.get("INSERT INTO comments(task_id,user_id,text) VALUES(?,?,?) RETURNING *",[tid,req.user!.id,text.trim()]));});
 apiRouter.get("/projects/:id/activity",async(req:Req,res)=>{const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;res.json(await db.all("SELECT a.*,u.name user_name,t.title task_title FROM activity_log a JOIN users u ON u.id=a.user_id JOIN tasks t ON t.id=a.task_id WHERE a.project_id=? ORDER BY a.created_at DESC LIMIT 200",pid));});
+
+apiRouter.delete("/users/:id",async(req:Req,res)=>{
+ if(req.user!.role!=="Administrator")return fail(res,403,"Administrator role required");
+ const uid=id(req.params.id);if(!Number.isInteger(uid))return fail(res,400,"Invalid user ID");
+ if(uid===req.user!.id)return fail(res,409,"Cannot delete your own account");
+ if(await db.get("SELECT 1 FROM projects WHERE owner_id=? LIMIT 1",uid))return fail(res,409,"User owns a project");
+ const result=await db.run("DELETE FROM users WHERE id=?",uid);if(!result.changes)return fail(res,404,"User not found");res.status(204).end();
+});
+apiRouter.patch("/projects/:id/members/:userId",async(req:Req,res)=>{
+ const pid=id(req.params.id),uid=id(req.params.userId),role=req.body?.role;
+ if(!Number.isInteger(pid)||!Number.isInteger(uid)||!["Manager","Member"].includes(role))return fail(res,400,"Invalid member role or ID");
+ if(!await guard(pid,req,res,true))return;
+ const project=await db.get<any>("SELECT owner_id FROM projects WHERE id=?",pid);
+ if(uid===project.owner_id)return fail(res,409,"Project owner role cannot be changed");
+ if(role==="Manager"&&!await db.get("SELECT id FROM users WHERE id=? AND role IN ('Manager','Administrator')",uid))return fail(res,400,"Only a project manager account can hold the Manager membership role");
+ const updated=await db.get("UPDATE project_members SET role=? WHERE project_id=? AND user_id=? RETURNING project_id AS projectId,user_id AS userId,role",[role,pid,uid]);
+ if(!updated)return fail(res,404,"Membership not found");res.json(updated);
+});
+apiRouter.put("/labels/:id",async(req:Req,res)=>{
+ const lid=id(req.params.id);if(!Number.isInteger(lid))return fail(res,400,"Invalid label ID");
+ const label=await db.get<any>("SELECT project_id FROM labels WHERE id=?",lid);if(!label)return fail(res,404,"Label not found");
+ if(!await guard(label.project_id,req,res,true))return;
+ const b=req.body||{};if(typeof b.name!=="string"||!b.name.trim()||!/^#[0-9a-fA-F]{6}$/.test(b.colour||""))return fail(res,400,"Invalid label data");
+ try{res.json(await db.get("UPDATE labels SET name=?,colour=? WHERE id=? RETURNING *",[b.name.trim(),b.colour,lid]));}catch(e:any){if(e?.code==="SQLITE_CONSTRAINT_UNIQUE")return fail(res,409,"Label name already exists");throw e;}
+});
+
 apiRouter.use((err:any,_req:Request,res:Response,_next:NextFunction)=>{console.error(err);res.status(500).json({error:"Internal server error"});});
