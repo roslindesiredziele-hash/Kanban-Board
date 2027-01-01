@@ -124,6 +124,11 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   }, managerToken);
   assert.equal(task.response.status, 201);
   const taskId = task.data.id;
+  const invalidAssignee = await request("/projects/" + projectId + "/tasks", "POST", {
+    title: "Invalid assignee task", description: "The assignee is not a member of this project.",
+    priority: "medium", assignee_id: 99999
+  }, managerToken);
+  assert.equal(invalidAssignee.response.status, 400);
 
   const peerTaskEdit = await request("/tasks/" + taskId, "PUT", { title: "Peer-updated project workflow" }, peerToken);
   assert.equal(peerTaskEdit.response.status, 200);
