@@ -63,6 +63,7 @@ This matrix is based on the teacher materials supplied in the conversation, the 
 | Browser interaction and responsive behavior | Not verified | Must be manually tested in a browser on the user's machine |
 | Existing user database upgrade | Implemented but unverified | New tables are created with IF NOT EXISTS; existing records are retained. Test initialization against a copy of the user's existing SQLite file |
 | Full final defence rehearsal | Not verified | Demonstrate each role and all FR-B/FR-C flows locally |
+| Teacher reference implementation comparison | Not verified | The supplied GitLab repository URL was inaccessible through the available browser connector; no source-level comparison is claimed |
 
 ## Remaining work before declaring coursework fully complete
 
