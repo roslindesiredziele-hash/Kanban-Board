@@ -23,7 +23,7 @@ async function auth(req:Req,res:Response,next:NextFunction){
 async function access(pid:number,u:User){
  if(u.role==="Administrator")return {member:true,manager:true};
  const p=await db.get<any>("SELECT p.owner_id,pm.role FROM projects p LEFT JOIN project_members pm ON pm.project_id=p.id AND pm.user_id=? WHERE p.id=?",[u.id,pid]);
- return p?{member:p.role!==null,manager:p.owner_id===u.id||p.role==="Owner"||(u.role==="Manager"&&p.role==="Manager")}:{member:false,manager:false};
+ return p?{member:p.role!==null,manager:u.role==="Manager"&&(p.owner_id===u.id||p.role==="Owner"||p.role==="Manager")}:{member:false,manager:false};
 }
 async function guard(pid:number,req:Req,res:Response,manager=false){
  const a=await access(pid,req.user!);if(!a.member){fail(res,404,"Project not found");return false;}if(manager&&!a.manager){fail(res,403,"Project manager permission required");return false;}return true;
