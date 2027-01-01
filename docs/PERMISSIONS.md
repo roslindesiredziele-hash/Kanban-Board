@@ -10,7 +10,7 @@ Legend: ✓ allowed; — denied. Project-scoped permissions apply only to projec
 | View project and board | — | ✓ (member) | ✓ (member/owner) | ✓ (all) |
 | Add/remove project members and manage membership roles | — | — | ✓ (own project) | ✓ |
 | Create tasks in a project | — | ✓ (member) | ✓ (own project) | ✓ |
-| Edit task fields | — | ✓ (assigned task) | ✓ (own project) | ✓ |
+| Edit task fields | — | ✓ (project member) | ✓ (own project) | ✓ |
 | Change status | — | ✓ (assigned task; allowed transitions) | ✓ (own project) | ✓ |
 | Delete tasks | — | — | ✓ (own project) | ✓ |
 | Create/edit/delete project labels | — | — | ✓ (own project) | ✓ |
@@ -26,7 +26,7 @@ Legend: ✓ allowed; — denied. Project-scoped permissions apply only to projec
 - API authentication is required for every route except registration and login.
 - The API checks project membership before returning project data, tasks, labels, comments or activity. Administrators are the exception and can access all projects.
 - Project manager rights are scoped to a project: its owner, or a member with project membership role Manager and global role Manager, can manage project settings, members and labels.
-- A team member can edit only tasks assigned to them. They can change status only along the transition graph: todo → in progress; in progress → todo/review; review → in progress/done; done → review.
+- A project member can edit tasks in their project. A team member can change status only on their own assigned tasks and only along the transition graph: todo → in progress; in progress → todo/review; review → in progress/done; done → review.
 - Project managers and administrators can manage task status without the team-member transition restriction.
 - Project deletion is rejected with HTTP 409 while any task is not done. Archiving remains available.
 - The frontend hides or shows actions based on the signed-in role; the backend remains the security boundary.
