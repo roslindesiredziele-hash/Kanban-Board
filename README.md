@@ -58,7 +58,7 @@ The seed script creates 3 projects (one archived), 25 tasks distributed across a
 - Project membership management and membership-scoped project visibility.
 - Task CRUD, priority, due date, assignee and status; assignees must belong to the project.
 - Four Kanban states: todo, in progress, review and done.
-- Team members can change status only on their assigned tasks and only along the configured transition graph. Project managers/admins can manage task status.
+- Every role follows the configured status transition graph. Team members can change status only on their own assigned tasks; project managers/admins can change status on any task in their project.
 - Task comments, per-project labels, and task-label many-to-many links.
 - Overdue is calculated by the API for tasks whose due date is before today and whose status is not done.
 - My Tasks lists all tasks assigned to the signed-in user, ordered by due date.
