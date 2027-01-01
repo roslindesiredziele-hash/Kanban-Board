@@ -75,6 +75,11 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   }, managerToken);
   assert.equal(created.response.status, 201);
   const projectId = created.data.id;
+  const projectUpdate = await request("/projects/" + projectId, "PUT", {
+    name: "Course Kanban Updated", description: "Updated project details for the WAD-18 integration test.",
+    start_date: "2027-01-01", end_date: "2027-03-01", status: "Active"
+  }, managerToken);
+  assert.equal(projectUpdate.response.status, 200);
   const memberId = registration.data.id;
 
   const addMember = await request("/projects/" + projectId + "/members", "POST", { userId: memberId }, managerToken);
@@ -184,6 +189,9 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
     name: "Private project", description: "This project is not visible to the first member.", start_date: "2027-01-01", end_date: "2027-04-01"
   }, managerToken);
   assert.equal(second.response.status, 201);
+  const archived = await request("/projects/" + second.data.id + "/archive", "POST", {}, managerToken);
+  assert.equal(archived.response.status, 200);
+  assert.equal(archived.data.status, "Archived");
   const hidden = await request("/projects/" + second.data.id, "GET", undefined, memberToken);
   assert.equal(hidden.response.status, 404);
 
