@@ -234,6 +234,8 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(reopened.response.status, 200);
   const completedAgain = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
   assert.equal(completedAgain.response.status, 200);
+  const dueChange = await request("/tasks/" + taskId, "PUT", { due_date: "2027-01-20" }, managerToken);
+  assert.equal(dueChange.response.status, 200);
   const myTasks = await request("/my-tasks", "GET", undefined, memberToken);
   assert.equal(myTasks.data.length, 3);
   assert.equal(myTasks.data[0].project_id, secondProjectId);
@@ -249,8 +251,6 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(blockedRemoval.response.status, 409);
   const unassign = await request("/tasks/" + taskId, "PUT", { assignee_id: null }, managerToken);
   assert.equal(unassign.response.status, 200);
-  const dueChange = await request("/tasks/" + taskId, "PUT", { due_date: "2027-01-20" }, managerToken);
-  assert.equal(dueChange.response.status, 200);
   const updatedActivity = await request("/tasks/" + taskId, "GET", undefined, managerToken);
   assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "assignee_id"));
   assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "due_date"));
