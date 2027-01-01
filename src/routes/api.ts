@@ -109,7 +109,8 @@ apiRouter.get("/projects/:id/tasks",async(req:Req,res)=>{
  if(req.query.q){w.push("(t.title LIKE ? OR t.description LIKE ?)");v.push("%"+String(req.query.q)+"%","%"+String(req.query.q)+"%");}
  if(req.query.dueBefore){w.push("t.due_date<=?");v.push(String(req.query.dueBefore));}if(req.query.dueAfter){w.push("t.due_date>=?");v.push(String(req.query.dueAfter));}
  const page=Math.max(1,Math.min(100000,Math.floor(Number(req.query.page)||1))),limit=Math.min(100,Math.max(1,Math.floor(Number(req.query.limit)||50))),sort=["due_date","priority","created_at","title","status"].includes(String(req.query.sort))?String(req.query.sort):"due_date",order=String(req.query.order).toLowerCase()==="desc"?"DESC":"ASC";
- const items=await db.all(taskSelect+" WHERE "+w.join(" AND ")+" ORDER BY t."+sort+" "+order+",t.id LIMIT ? OFFSET ?",[...v,limit,(page-1)*limit]);const total=await db.get<any>("SELECT COUNT(*) total FROM tasks t WHERE "+w.join(" AND "),v);res.json({items,page,limit,total:total.total});
+ const sortExpr=sort==="priority"?"CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END":"t."+sort;
+ const items=await db.all(taskSelect+" WHERE "+w.join(" AND ")+" ORDER BY "+sortExpr+" "+order+",t.id LIMIT ? OFFSET ?",[...v,limit,(page-1)*limit]);const total=await db.get<any>("SELECT COUNT(*) total FROM tasks t WHERE "+w.join(" AND "),v);res.json({items,page,limit,total:total.total});
 });
 apiRouter.post("/projects/:id/tasks",async(req:Req,res)=>{
  const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");
