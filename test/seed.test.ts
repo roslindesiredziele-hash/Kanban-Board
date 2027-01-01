@@ -11,7 +11,7 @@ test("demo seed creates the required WAD-18 demo dataset", async () => {
   const temp = mkdtempSync(join(tmpdir(), "wad18-seed-"));
   const filename = join(temp, "seed.sqlite3");
   try {
-    execFileSync("npm", ["run", "seed"], {
+    execFileSync(process.execPath, ["node_modules/tsx/dist/cli.mjs", "src/seed.ts"], {
       cwd: process.cwd(),
       env: { ...process.env, DATABASE_PATH: filename },
       stdio: "pipe"
