@@ -11,7 +11,7 @@ const fail=(r:Response,s:number,e:string)=>r.status(s).json({error:e});
 const id=(v:string)=>/^[1-9]\d*$/.test(v)?Number(v):NaN;
 const states=["todo","in progress","review","done"];
 const priorities=["low","medium","high","urgent"];
-const validDate=(v:any)=>v==null||(typeof v==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v);
+const validDate=(v:any)=>v==null||(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v);
 const transitions:Record<string,string[]>={"todo":["in progress"],"in progress":["todo","review"],"review":["in progress","done"],"done":["review"]};
 
 async function auth(req:Req,res:Response,next:NextFunction){
