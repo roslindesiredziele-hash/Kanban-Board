@@ -1,317 +1,116 @@
-# Kanban Board
+# WAD-18 — Team Project Board (Kanban)
 
-Kanban Board is a full-stack project being developed as part of the Web Application Development course. The goal of the project is to provide a lightweight project management platform where users can collaborate on projects, manage memberships, organize work, and track progress using a Kanban-style workflow.
+A standalone full-stack implementation of the University of Łódź Web Application Development assignment WAD-18.
 
-The repository currently contains the foundational backend implementation, including database design, domain modeling, validation, CRUD operations, and sample data generation.
+## Technology and architecture
 
----
+- **Backend:** Node.js, TypeScript and Express.js
+- **Database:** SQLite3
+- **Frontend:** browser-based AngularJS 1.8
+- **Authentication:** bearer token backed by server-side SQLite sessions; passwords are bcrypt hashes
+- **Architecture:** Express application, REST route layer, SQLite persistence, static AngularJS client
 
-## Current Progress
+This is **Path B**: a standalone application. It therefore implements the common FR-A requirements as well as all WAD-18 FR-B requirements.
 
-Implemented:
+## Setup
 
-- SQLite database integration
-- Express.js backend
-- User domain model
-- Project domain model
-- Project membership model
-- User role management
-- Project status management
-- Database-level integrity constraints
-- User validation
-- Project validation
-- Faker-based user generation
-- bcrypt password hashing for generated accounts
-- Complete User CRUD API
-- Complete Project CRUD API
-- Foreign key relationships
-- Project ownership support
-- Project membership CRUD API and automatic owner membership on project creation
-- Transactional project creation to keep project and owner membership consistent
-- Project membership schema
+Requirements: Node.js 22+ and npm.
 
----
+~~~bash
+npm ci
+npm run build
+npm test
+npm run seed
+npm run dev
+~~~
 
-## Current Backend Structure
+Open http://localhost:2001.
 
-```text
-src/
-├── models/
-│   ├── user_model.ts
-│   ├── project_model.ts
-│   └── project_member_model.ts
-├── routes/
-│   ├── user-routes.ts
-│   └── project-routes.ts
-├── db.ts
-└── server.ts
+The AngularJS application is loaded from the Google-hosted AngularJS 1.8.3 CDN, so the browser needs network access to load that library. The REST API itself runs locally.
 
-ads/
-└── genfake-users.ts
+## Demo accounts
 
-data/
-└── app.sqlite3
-```
+All demo accounts use the password **DemoPassword2027!**.
 
----
+| Role | Login |
+|---|---|
+| Administrator | admin@kanban.demo |
+| Project Manager | manager1@kanban.demo |
+| Project Manager | manager2@kanban.demo |
+| Team Members | member1@kanban.demo … member6@kanban.demo |
 
-## Domain Model
+The seed script creates 3 projects (one archived), 25 tasks distributed across all four statuses, overdue examples, labels and comments. The seed command skips seeding if the demo administrator account already exists.
 
-### User
+## Implemented functionality
 
-Attributes:
+### FR-A — common requirements
 
-- id
-- name
-- email
-- username
-- passwordHash
-- role
+- Registration creates a Team Member account only; public registration cannot assign elevated roles.
+- Login/logout use random bearer tokens; only token hashes are stored in SQLite and sessions expire after seven days.
+- Backend routes require authentication except registration and login.
+- Users can view/edit their own profile and change their password.
+- Administrators can list users and change global roles or delete eligible accounts.
+- Role checks are enforced by the API; the UI presents role-dependent actions.
 
-Supported roles:
+### FR-B — WAD-18 domain requirements
 
-- Administrator
-- Manager
-- Member
+- Project CRUD, date validation, project status and automatic owner membership.
+- Project membership management and membership-scoped project visibility.
+- Task CRUD, priority, due date, assignee and status; assignees must belong to the project.
+- Four Kanban states: todo, in progress, review and done.
+- Every role follows the configured status transition graph. Team members can change status only on their own assigned tasks; project managers/admins can change status on any task in their project.
+- Task comments, per-project labels, and task-label many-to-many links.
+- Overdue is calculated by the API for tasks whose due date is before today and whose status is not done.
+- My Tasks lists all tasks assigned to the signed-in user, ordered by due date.
+- Only a project manager (project owner / project manager membership) or administrator can delete tasks, change project settings, manage labels or membership.
+- A project with any non-done task cannot be deleted; it can be archived.
 
----
+### FR-C — selected extensions
 
-### Project
+This implementation selects **C1 Search and filtering** and **C2 Activity log**.
 
-Attributes:
+- C1: task API supports assignee, label, priority, due-date bounds, text search, sorting and pagination.
+- C2: task status, assignee and due-date changes are recorded with actor and timestamp; activity is returned with task details and can be listed for a project.
 
-- id
-- name
-- description
-- status
-- startDate
-- endDate
-- ownerId
+## API
 
-Supported statuses:
+The API base path is /api. Except for registration and login, endpoints require Authorization: Bearer token.
 
-- Active
-- Pending
-- Completed
-- Archived
+See docs/API.md, docs/PERMISSIONS.md and docs/ERD.md.
 
----
+## Database
 
-### ProjectMember
+The database is created on first startup. Tables are created with CREATE TABLE IF NOT EXISTS; the original users/projects/project_members tables are retained and extended with sessions, tasks, labels, task_labels, comments and activity_log. SQLite foreign-key enforcement is enabled on the application connection.
 
-Represents membership between users and projects.
+The default database file is data/app.sqlite3. Set DATABASE_PATH to use a different file (the automated tests use an isolated temporary database).
 
-Attributes:
+## Tests and verification
 
-- projectId
-- userId
-- role
+- npm run build compiles the TypeScript backend.
+- npm test runs API integration tests with Node's test runner and tsx.
+- GitHub Actions runs the build and integration tests on feature branches and on pull requests targeting the default branch.
 
-Supported membership roles:
+Do not treat a successful TypeScript build alone as proof that all UI workflows have been manually demonstrated. Verify the app locally using the demo accounts before the coursework defence.
 
-- Owner
-- Manager
-- Member
+## Important implementation notes
 
----
+- The global roles are Administrator, Manager (Project Manager) and Member (Team Member). Project membership roles are separate: Owner, Manager, Member.
+- Project ownership is established at creation and is not changed by the ordinary project update route.
+- Project owner membership is inserted in the same transaction as project creation.
+- SQL values are passed as bound parameters. Task-list SQL fragments are selected from fixed allowlists.
+- Passwords are never returned by API responses. The server stores only bcrypt hashes.
+- Session tokens are random and only their SHA-256 hashes are persisted.
 
-## Database Design
+## Coursework deliverables
 
-### users
+- Source code: this repository.
+- ERD: docs/ERD.md.
+- Permission matrix: docs/PERMISSIONS.md.
+- API endpoint reference: docs/API.md.
+- Working presentation: demonstrate registration/login, administrator role management, project/member visibility, task workflow, comments, labels, overdue tasks, My Tasks and activity.
 
-Stores registered users.
+## Known limitations to resolve before final defence
 
-Constraints:
-
-- Unique email addresses
-- Unique usernames
-- Role validation through CHECK constraints
-
----
-
-### projects
-
-Stores project information.
-
-Constraints:
-
-- Foreign key ownership relationship
-- Valid project status values
-- Project date consistency (`end_date >= start_date`)
-- Owner must reference an existing user
-
----
-
-### project_members
-
-Represents the many-to-many relationship between users and projects.
-
-Constraints:
-
-- Composite primary key (`project_id`, `user_id`)
-- Membership role validation
-- Automatic cleanup through cascading deletes
-
----
-
-## Entity Relationship Overview
-
-```text
-User
- │
- │ 1:N (owner)
- ▼
-Project
- ▲
- │
- │ N:M
- ▼
-ProjectMember
-```
-
-A user can own multiple projects.
-
-A project can contain multiple users.
-
-A user can belong to multiple projects.
-
----
-
-## Validation
-
-### User Validation
-
-- Name must be provided
-- Email format validation
-- Username format validation
-- Username length validation
-- Password hash validation
-- Role validation
-
-### Project Validation
-
-- Project name validation
-- Description validation
-- Status validation
-- Date validation
-- Owner validation
-
----
-
-## Implemented API Endpoints
-
-### Users
-
-```http
-GET    /api/users
-GET    /api/users/:id
-
-POST   /api/users
-
-PUT    /api/users/:id
-
-DELETE /api/users/:id
-DELETE /api/users
-```
-
----
-
-### Projects
-
-```http
-GET    /api/projects
-GET    /api/projects/:id
-
-POST   /api/projects
-
-PUT    /api/projects/:id
-
-DELETE /api/projects/:id
-DELETE /api/projects
-```
-
----
-
-## Sample Data Generation
-
-Generate fake users:
-
-```bash
-npm run gfu
-```
-
-Generate a custom number of users:
-
-```bash
-npm run gfu -- 100
-```
-
-Generated users follow a deterministic role distribution:
-
-```text
-10% Administrators
-30% Managers
-60% Members
-```
-
-Passwords are hashed using bcrypt before storage.
-
----
-
-## Technologies
-
-- TypeScript
-- Node.js
-- Express.js
-- SQLite
-- Faker
-- bcrypt
-- Morgan
-
----
-
-## Planned Next Steps
-
-- Task entity
-- Labels
-- Comments
-- Authentication
-- Authorization
-- Automated API tests (not yet implemented)
-- Angular frontend
-- Kanban board interface
-- Drag-and-drop task management
-
----
-
-## Status
-
-🚧 Work in Progress
-
-The current implementation provides the foundational backend architecture of the Kanban Board system. User management, project management, validation, database design, project ownership, project membership modeling, and sample data generation have been implemented.
-
-Task management, authentication, authorization, automated API testing, and frontend functionality remain under active development. A GitHub Actions workflow currently verifies that the TypeScript backend compiles; it does not yet execute API tests.
-
----
-
-## Learning Goals
-
-This project is being developed incrementally with a domain-first approach. Each entity is fully modeled, validated, persisted, and exposed through REST APIs before introducing new business functionality.
-
-Current workflow:
-
-```text
-Entity
-    ↓
-Model
-    ↓
-Database Schema
-    ↓
-Validation
-    ↓
-CRUD API
-    ↓
-Sample Data
-```
-
-This approach promotes a clear separation of concerns, maintainable architecture, and a better understanding of database-driven application development.
+- The UI is intentionally lightweight, but exposes the C1 search, assignee, label, priority, due-date, sorting and pagination controls.
+- The frontend currently uses sessionStorage for the bearer token. This is simpler for the coursework SPA but is more exposed to script injection than an HttpOnly, SameSite cookie.
+- The implementation must still be run locally against the student's actual Node/npm environment and manually exercised in a browser. Do not claim full end-to-end UI verification until that is done.
