@@ -166,8 +166,16 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(managerSkip.response.status, 409);
   const reviewed = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
   assert.equal(reviewed.response.status, 200);
+  const returnedToProgress = await request("/tasks/" + taskId, "PUT", { status: "in progress" }, managerToken);
+  assert.equal(returnedToProgress.response.status, 200);
+  const reviewedAgain = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
+  assert.equal(reviewedAgain.response.status, 200);
   const completed = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
   assert.equal(completed.response.status, 200);
+  const reopened = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
+  assert.equal(reopened.response.status, 200);
+  const completedAgain = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
+  assert.equal(completedAgain.response.status, 200);
   const myTasks = await request("/my-tasks", "GET", undefined, memberToken);
   assert.equal(myTasks.data.length, 1);
   assert.equal(myTasks.data[0].status, "done");
