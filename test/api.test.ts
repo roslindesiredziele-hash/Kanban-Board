@@ -32,6 +32,10 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(registration.response.status, 201);
   assert.equal(registration.data.role, "Member");
   assert.equal("passwordHash" in registration.data, false);
+  const duplicateRegistration = await request("/auth/register", "POST", {
+    name: "Duplicate Member", email: "member@example.test", username: "member02", password: "StrongPassword2027!"
+  });
+  assert.equal(duplicateRegistration.response.status, 409);
 
   const managerHash = await bcrypt.hash("ManagerPassword2027!", 10);
   const adminHash = await bcrypt.hash("AdminPassword2027!", 10);
