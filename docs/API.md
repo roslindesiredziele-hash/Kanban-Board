@@ -66,7 +66,7 @@ Creating a project also creates its Owner membership in the same database transa
 
 GET /projects/:id/tasks accepts optional query parameters: assignee, priority, label, dueBefore, dueAfter, q (title/description text), sort (due_date, priority, created_at, title or status), order (asc/desc), page (1-based) and limit (1–100, default 50).
 
-Task status values are todo, in progress, review and done. Team members may change status only on their own assigned tasks and only along the configured transition graph. Status, assignee and due-date changes are recorded with actor and timestamp.
+Task status values are todo, in progress, review and done. Team members may change status only on their own assigned tasks. Project managers/admins may change status on any task in their project. Every role must follow the configured transition graph. Status, assignee and due-date changes are recorded with actor and timestamp.
 
 ## Labels
 
