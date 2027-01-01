@@ -148,6 +148,8 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
 
   const blockedDelete = await request("/projects/" + projectId, "DELETE", undefined, managerToken);
   assert.equal(blockedDelete.response.status, 409);
+  const managerSkip = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
+  assert.equal(managerSkip.response.status, 409);
   const reviewed = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
   assert.equal(reviewed.response.status, 200);
   const completed = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
