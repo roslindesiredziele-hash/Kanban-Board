@@ -146,6 +146,8 @@ apiRouter.delete("/users/:id",async(req:Req,res)=>{
  const uid=id(req.params.id);if(!Number.isInteger(uid))return fail(res,400,"Invalid user ID");
  if(uid===req.user!.id)return fail(res,409,"Cannot delete your own account");
  if(await db.get("SELECT 1 FROM projects WHERE owner_id=? LIMIT 1",uid))return fail(res,409,"User owns a project");
+ if(await db.get("SELECT 1 FROM tasks WHERE created_by=? LIMIT 1",uid))return fail(res,409,"User created tasks; reassign task ownership before deleting this account");
+ if(await db.get("SELECT 1 FROM activity_log WHERE user_id=? LIMIT 1",uid))return fail(res,409,"User has activity history and cannot be deleted");
  const result=await db.run("DELETE FROM users WHERE id=?",uid);if(!result.changes)return fail(res,404,"User not found");res.status(204).end();
 });
 apiRouter.patch("/projects/:id/members/:userId",async(req:Req,res)=>{
