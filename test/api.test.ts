@@ -162,6 +162,13 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(blockedRemoval.response.status, 409);
   const unassign = await request("/tasks/" + taskId, "PUT", { assignee_id: null }, managerToken);
   assert.equal(unassign.response.status, 200);
+  const dueChange = await request("/tasks/" + taskId, "PUT", { due_date: "2027-01-20" }, managerToken);
+  assert.equal(dueChange.response.status, 200);
+  const updatedActivity = await request("/tasks/" + taskId, "GET", undefined, managerToken);
+  assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "assignee_id"));
+  assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "due_date"));
+  const projectActivity = await request("/projects/" + projectId + "/activity", "GET", undefined, managerToken);
+  assert.ok(projectActivity.data.length >= 3);
   const memberRemoval = await request("/projects/" + projectId + "/members/" + memberId, "DELETE", undefined, managerToken);
   assert.equal(memberRemoval.response.status, 204);
   const labelRemoval = await request("/labels/" + label.data.id, "DELETE", undefined, managerToken);
