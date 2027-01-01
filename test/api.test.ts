@@ -34,6 +34,12 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal("passwordHash" in registration.data, false);
 
   const managerHash = await bcrypt.hash("ManagerPassword2027!", 10);
+  const adminHash = await bcrypt.hash("AdminPassword2027!", 10);
+  await db.run("INSERT INTO users(name,email,username,passwordHash,role) VALUES(?,?,?,?,?)",
+    ["Administrator", "admin@example.test", "admin01", adminHash, "Administrator"]);
+  const adminLogin = await request("/auth/login", "POST", { login: "admin01", password: "AdminPassword2027!" });
+  assert.equal(adminLogin.response.status, 200);
+  const adminToken = adminLogin.data.token;
   await db.run("INSERT INTO users(name,email,username,passwordHash,role) VALUES(?,?,?,?,?)",
     ["Project Manager", "manager@example.test", "manager01", managerHash, "Manager"]);
 
@@ -83,8 +89,18 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const peerLogin = await request("/auth/login", "POST", { login: "peer01", password: "PeerPassword2027!" });
   assert.equal(peerLogin.response.status, 200);
   const peerToken = peerLogin.data.token;
+
+  const adminUsers = await request("/users", "GET", undefined, adminToken);
+  assert.equal(adminUsers.response.status, 200);
+  assert.ok(adminUsers.data.some((u: any) => u.username === "peer01"));
+  const promotePeer = await request("/users/" + peerRegistration.data.id + "/role", "PATCH", { role: "Manager" }, adminToken);
+  assert.equal(promotePeer.response.status, 200);
+  const demotePeer = await request("/users/" + peerRegistration.data.id + "/role", "PATCH", { role: "Member" }, adminToken);
+  assert.equal(demotePeer.response.status, 200);
   const visible = await request("/projects", "GET", undefined, memberToken);
   assert.equal(visible.data.length, 1);
+  const adminProjectList = await request("/projects", "GET", undefined, adminToken);
+  assert.equal(adminProjectList.data.length, 1);
 
   const label = await request("/projects/" + projectId + "/labels", "POST", { name: "Testing", colour: "#2563eb" }, managerToken);
   assert.equal(label.response.status, 201);
@@ -160,6 +176,10 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(logout.response.status, 204);
   const revoked = await request("/me", "GET", undefined, memberToken);
   assert.equal(revoked.response.status, 401);
+  const deletePeer = await request("/users/" + peerRegistration.data.id, "DELETE", undefined, adminToken);
+  assert.equal(deletePeer.response.status, 204);
+  const selfDelete = await request("/users/" + adminLogin.data.user.id, "DELETE", undefined, adminToken);
+  assert.equal(selfDelete.response.status, 409);
 });
 
 test.after(async () => {
