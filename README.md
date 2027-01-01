@@ -111,6 +111,6 @@ Do not treat a successful TypeScript build alone as proof that all UI workflows 
 
 ## Known limitations to resolve before final defence
 
-- The UI is intentionally lightweight; task search, priority and assignee filters are exposed in the board, while all C1 filters/sort/pagination are available at the API level.
+- The UI is intentionally lightweight, but exposes the C1 search, assignee, label, priority, due-date, sorting and pagination controls.
 - The frontend currently uses sessionStorage for the bearer token. This is simpler for the coursework SPA but is more exposed to script injection than an HttpOnly, SameSite cookie.
 - The implementation must still be run locally against the student's actual Node/npm environment and manually exercised in a browser. Do not claim full end-to-end UI verification until that is done.
