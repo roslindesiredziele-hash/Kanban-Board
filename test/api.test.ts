@@ -85,10 +85,17 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(task.response.status, 201);
   const taskId = task.data.id;
 
+  const labelUpdate = await request("/labels/" + label.data.id, "PUT", { name: "Quality", colour: "#0f766e" }, managerToken);
+  assert.equal(labelUpdate.response.status, 200);
+
   const board = await request("/projects/" + projectId + "/tasks?q=workflow&priority=high&page=1&limit=10", "GET", undefined, memberToken);
   assert.equal(board.response.status, 200);
   assert.equal(board.data.total, 1);
   assert.equal(board.data.items[0].overdue, 1);
+
+  const advancedFilter = await request("/projects/" + projectId + "/tasks?assignee=" + memberId + "&label=" + label.data.id + "&dueBefore=2026-12-31&sort=title&order=asc&page=1&limit=1", "GET", undefined, memberToken);
+  assert.equal(advancedFilter.response.status, 200);
+  assert.equal(advancedFilter.data.total, 1);
 
   const comment = await request("/tasks/" + taskId + "/comments", "POST", { text: "I have started this task." }, memberToken);
   assert.equal(comment.response.status, 201);
@@ -106,6 +113,7 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const detail = await request("/tasks/" + taskId, "GET", undefined, memberToken);
   assert.equal(detail.data.comments.length, 1);
   assert.ok(detail.data.activity.some((item: any) => item.field === "status"));
+  assert.equal(detail.data.labels[0].name, "Quality");
 
   const blockedDelete = await request("/projects/" + projectId, "DELETE", undefined, managerToken);
   assert.equal(blockedDelete.response.status, 409);
@@ -114,6 +122,15 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const myTasks = await request("/my-tasks", "GET", undefined, memberToken);
   assert.equal(myTasks.data.length, 1);
   assert.equal(myTasks.data[0].status, "done");
+
+  const blockedRemoval = await request("/projects/" + projectId + "/members/" + memberId, "DELETE", undefined, managerToken);
+  assert.equal(blockedRemoval.response.status, 409);
+  const unassign = await request("/tasks/" + taskId, "PUT", { assignee_id: null }, managerToken);
+  assert.equal(unassign.response.status, 200);
+  const memberRemoval = await request("/projects/" + projectId + "/members/" + memberId, "DELETE", undefined, managerToken);
+  assert.equal(memberRemoval.response.status, 204);
+  const labelRemoval = await request("/labels/" + label.data.id, "DELETE", undefined, managerToken);
+  assert.equal(labelRemoval.response.status, 204);
 
   const second = await request("/projects", "POST", {
     name: "Private project", description: "This project is not visible to the first member.", start_date: "2027-01-01", end_date: "2027-04-01"
