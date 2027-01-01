@@ -75,6 +75,16 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   }, managerToken);
   assert.equal(created.response.status, 201);
   const projectId = created.data.id;
+  const managerRecord = await db.get<any>("SELECT id FROM users WHERE username='manager01'");
+  const demoteOwner = await request("/users/" + managerRecord.id + "/role", "PATCH", { role: "Member" }, adminToken);
+  assert.equal(demoteOwner.response.status, 200);
+  const formerOwnerUpdate = await request("/projects/" + projectId, "PUT", {
+    name: "Former owner update", description: "A demoted global member cannot change project settings.",
+    start_date: "2027-01-01", end_date: "2027-03-01", status: "Active"
+  }, managerToken);
+  assert.equal(formerOwnerUpdate.response.status, 403);
+  const restoreOwner = await request("/users/" + managerRecord.id + "/role", "PATCH", { role: "Manager" }, adminToken);
+  assert.equal(restoreOwner.response.status, 200);
   const projectUpdate = await request("/projects/" + projectId, "PUT", {
     name: "Course Kanban Updated", description: "Updated project details for the WAD-18 integration test.",
     start_date: "2027-01-01", end_date: "2027-03-01", status: "Active"
