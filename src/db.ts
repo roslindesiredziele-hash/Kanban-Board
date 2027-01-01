@@ -5,7 +5,7 @@ import fs from "node:fs";
 fs.mkdirSync("./data", { recursive: true });
 
 export const db = await open({
-  filename: "./data/app.sqlite3",
+  filename: process.env.DATABASE_PATH || "./data/app.sqlite3",
   driver: sqlite3.Database
 });
 
