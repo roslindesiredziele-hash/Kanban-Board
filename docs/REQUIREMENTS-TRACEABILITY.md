@@ -31,7 +31,7 @@ This matrix is based on the teacher materials supplied in the conversation, the 
 | B-05 | Comment thread per task | Implemented and verified | comments table; POST comment; task detail returns thread | Integration test creates and retrieves a comment |
 | B-06 | Per-project label CRUD; task-label N:M | Implemented and verified for API flows | labels and task_labels; list/create/update/delete; UI label management and task assignment | Tests verify label create/update/delete, task association and manager-only label changes |
 | B-07 | Highlight tasks past due and not done | Implemented and verified | SQL-derived overdue flag; overdue card styling | Integration test asserts a past-due open task is flagged |
-| B-08 | My Tasks across all projects, sorted by due date | Implemented and partially verified | GET /my-tasks; AngularJS My Tasks view | Test verifies assigned-task retrieval and due-date ordering query; multiple-task cross-project ordering not directly asserted |
+| B-08 | My Tasks across all projects, sorted by due date | Implemented and verified | GET /my-tasks; AngularJS My Tasks view | Integration test verifies tasks from two projects and due-date ordering across three tasks |
 | B-09 | Only PM can delete tasks, change project settings and manage labels; backend enforcement | Implemented and verified for tested restrictions | Project-scoped owner/Manager checks; API restrictions | Tests verify member cannot change project settings, manage labels or delete tasks; manager can update settings, labels and delete tasks |
 | B-10 | Project with open tasks cannot be deleted; can be archived | Implemented and verified | DELETE /projects/:id returns 409; POST archive | Integration tests verify 409 while open, archive and deletion after work is complete |
 
@@ -39,7 +39,7 @@ This matrix is based on the teacher materials supplied in the conversation, the 
 
 | ID | Original requirement | Classification | Implementation | Tests / verification |
 |---|---|---|---|---|
-| C1 | Search/filter by assignee, label, priority, due date; text search, sorting and pagination | Implemented and partially verified | GET /projects/:id/tasks query filters; AngularJS controls | Integration test exercises text, assignee, label, priority, dueBefore, sort, page and limit; dueAfter and multi-page ordering need additional assertions |
+| C1 | Search/filter by assignee, label, priority, due date; text search, sorting and pagination | Implemented and verified | GET /projects/:id/tasks query filters; AngularJS controls | Integration test exercises text, assignee, label, priority, both due-date bounds, sorting and two-page pagination |
 | C2 | Activity log for status, assignee and due-date changes with user and timestamp; visible on task and project | Implemented and verified | activity_log table; task update logging; task detail and project activity routes | Integration tests verify status, assignee and due-date events, actor/timestamp fields and task/project activity visibility |
 
 ## Demo data
