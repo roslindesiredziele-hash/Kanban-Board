@@ -25,6 +25,12 @@ async function request(path: string, method = "GET", body?: unknown, token?: str
 test("WAD-18 authentication, project membership, tasks, comments, labels and activity", async () => {
   const unauth = await request("/projects");
   assert.equal(unauth.response.status, 401);
+  const malformed = await fetch(base + "/auth/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: "{"
+  });
+  assert.equal(malformed.status, 400);
+  const malformedBody = await malformed.json();
+  assert.equal(malformedBody.error, "Invalid request body");
 
   const registration = await request("/auth/register", "POST", {
     name: "Team Member", email: "member@example.test", username: "member01", password: "StrongPassword2027!"
