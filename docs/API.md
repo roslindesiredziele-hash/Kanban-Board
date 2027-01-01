@@ -46,7 +46,7 @@ A user who owns a project cannot be deleted until ownership/project constraints 
 | GET | /projects/:id/members | List project members |
 | POST | /projects/:id/members | Add registered user; body: userId |
 | PATCH | /projects/:id/members/:userId | Set project membership role to Manager or Member |
-| DELETE | /projects/:id/members/:userId | Remove member; owner and members with open assigned tasks are protected |
+| DELETE | /projects/:id/members/:userId | Remove member; owner and members with assigned tasks are protected |
 
 Creating a project also creates its Owner membership in the same database transaction. A task assignee must be a current project member.
 
