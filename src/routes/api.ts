@@ -8,6 +8,7 @@ type User = { id:number; name:string; email:string; username:string; role:"Admin
 type Req = Request & { user?:User };
 const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 const fail=(r:Response,s:number,e:string)=>r.status(s).json({error:e});
+const isUniqueError=(e:any)=>e?.code==="SQLITE_CONSTRAINT_UNIQUE"||(e?.code==="SQLITE_CONSTRAINT"&&/UNIQUE constraint failed/.test(e?.message||""));
 const id=(v:string|string[])=>typeof v==="string"&&/^[1-9]\d*$/.test(v)?Number(v):NaN;
 const states=["todo","in progress","review","done"];
 const priorities=["low","medium","high","urgent"];
@@ -31,7 +32,7 @@ async function guard(pid:number,req:Req,res:Response,manager=false){
 apiRouter.post("/auth/register",async(req,res)=>{
  const b=req.body||{};
  if(typeof b.name!=="string"||!b.name.trim()||typeof b.email!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)||typeof b.username!=="string"||!/^[A-Za-z0-9._-]{3,20}$/.test(b.username)||typeof b.password!=="string"||b.password.length<12||Buffer.byteLength(b.password,"utf8")>72)return fail(res,400,"Invalid registration data; password must be 12–72 UTF-8 bytes");
- try{const u=await db.get<User>("INSERT INTO users(name,email,username,passwordHash,role) VALUES(?,?,?,?, 'Member') RETURNING id,name,email,username,role",[b.name.trim(),b.email.trim().toLowerCase(),b.username.trim(),await bcrypt.hash(b.password,12)]);res.status(201).json(u);}catch(e:any){if(e?.code==="SQLITE_CONSTRAINT_UNIQUE")return fail(res,409,"Email or username already exists");throw e;}
+ try{const u=await db.get<User>("INSERT INTO users(name,email,username,passwordHash,role) VALUES(?,?,?,?, 'Member') RETURNING id,name,email,username,role",[b.name.trim(),b.email.trim().toLowerCase(),b.username.trim(),await bcrypt.hash(b.password,12)]);res.status(201).json(u);}catch(e:any){if(isUniqueError(e))return fail(res,409,"Email or username already exists");throw e;}
 });
 apiRouter.post("/auth/login",async(req,res)=>{
  const b=req.body||{};if(typeof b.login!=="string"||typeof b.password!=="string")return fail(res,400,"Login and password required");
@@ -45,7 +46,7 @@ apiRouter.post("/auth/logout",async(req:Req,res)=>{await db.run("DELETE FROM aut
 apiRouter.get("/me",(req:Req,res)=>res.json(req.user));
 apiRouter.patch("/me",async(req:Req,res)=>{
  const b=req.body||{};if(typeof b.name!=="string"||!b.name.trim()||typeof b.email!=="string"||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)||typeof b.username!=="string"||!/^[A-Za-z0-9._-]{3,20}$/.test(b.username))return fail(res,400,"Invalid profile data");
- try{res.json(await db.get<User>("UPDATE users SET name=?,email=?,username=? WHERE id=? RETURNING id,name,email,username,role",[b.name.trim(),b.email.trim().toLowerCase(),b.username.trim(),req.user!.id]));}catch(e:any){if(e?.code==="SQLITE_CONSTRAINT_UNIQUE")return fail(res,409,"Email or username already exists");throw e;}
+ try{res.json(await db.get<User>("UPDATE users SET name=?,email=?,username=? WHERE id=? RETURNING id,name,email,username,role",[b.name.trim(),b.email.trim().toLowerCase(),b.username.trim(),req.user!.id]));}catch(e:any){if(isUniqueError(e))return fail(res,409,"Email or username already exists");throw e;}
 });
 apiRouter.put("/me/password",async(req:Req,res)=>{
  const b=req.body||{},u=await db.get<any>("SELECT passwordHash FROM users WHERE id=?",req.user!.id);
@@ -108,7 +109,8 @@ apiRouter.get("/projects/:id/tasks",async(req:Req,res)=>{
  if(req.query.q){w.push("(t.title LIKE ? OR t.description LIKE ?)");v.push("%"+String(req.query.q)+"%","%"+String(req.query.q)+"%");}
  if(req.query.dueBefore){w.push("t.due_date<=?");v.push(String(req.query.dueBefore));}if(req.query.dueAfter){w.push("t.due_date>=?");v.push(String(req.query.dueAfter));}
  const page=Math.max(1,Math.min(100000,Math.floor(Number(req.query.page)||1))),limit=Math.min(100,Math.max(1,Math.floor(Number(req.query.limit)||50))),sort=["due_date","priority","created_at","title","status"].includes(String(req.query.sort))?String(req.query.sort):"due_date",order=String(req.query.order).toLowerCase()==="desc"?"DESC":"ASC";
- const items=await db.all(taskSelect+" WHERE "+w.join(" AND ")+" ORDER BY t."+sort+" "+order+",t.id LIMIT ? OFFSET ?",[...v,limit,(page-1)*limit]);const total=await db.get<any>("SELECT COUNT(*) total FROM tasks t WHERE "+w.join(" AND "),v);res.json({items,page,limit,total:total.total});
+ const sortExpr=sort==="priority"?"CASE t.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END":"t."+sort;
+ const items=await db.all(taskSelect+" WHERE "+w.join(" AND ")+" ORDER BY "+sortExpr+" "+order+",t.id LIMIT ? OFFSET ?",[...v,limit,(page-1)*limit]);const total=await db.get<any>("SELECT COUNT(*) total FROM tasks t WHERE "+w.join(" AND "),v);res.json({items,page,limit,total:total.total});
 });
 apiRouter.post("/projects/:id/tasks",async(req:Req,res)=>{
  const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");
@@ -173,7 +175,7 @@ apiRouter.put("/tasks/:id",async(req:Req,res)=>{
 apiRouter.delete("/tasks/:id",async(req:Req,res)=>{const tid=id(req.params.id);if(!Number.isInteger(tid))return fail(res,400,"Invalid task ID");const t=await db.get<any>("SELECT project_id FROM tasks WHERE id=?",tid);if(!t)return fail(res,404,"Task not found");if(!await guard(t.project_id,req,res,true))return;await db.run("DELETE FROM tasks WHERE id=?",tid);res.status(204).end();});
 apiRouter.get("/my-tasks",async(req:Req,res)=>res.json(await db.all(taskSelect+" WHERE t.assignee_id=? ORDER BY t.due_date IS NULL,t.due_date,t.id",req.user!.id)));
 apiRouter.get("/projects/:id/labels",async(req:Req,res)=>{const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;res.json(await db.all("SELECT * FROM labels WHERE project_id=? ORDER BY name",pid));});
-apiRouter.post("/projects/:id/labels",async(req:Req,res)=>{const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res,true))return;const b=req.body||{};if(typeof b.name!=="string"||!b.name.trim()||!/^#[0-9a-fA-F]{6}$/.test(b.colour||"#64748b"))return fail(res,400,"Invalid label");try{res.status(201).json(await db.get("INSERT INTO labels(project_id,name,colour) VALUES(?,?,?) RETURNING *",[pid,b.name.trim(),b.colour||"#64748b"]));}catch(e:any){if(e?.code==="SQLITE_CONSTRAINT_UNIQUE")return fail(res,409,"Label already exists");throw e;}});
+apiRouter.post("/projects/:id/labels",async(req:Req,res)=>{const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res,true))return;const b=req.body||{};if(typeof b.name!=="string"||!b.name.trim()||!/^#[0-9a-fA-F]{6}$/.test(b.colour||"#64748b"))return fail(res,400,"Invalid label");try{res.status(201).json(await db.get("INSERT INTO labels(project_id,name,colour) VALUES(?,?,?) RETURNING *",[pid,b.name.trim(),b.colour||"#64748b"]));}catch(e:any){if(isUniqueError(e))return fail(res,409,"Label already exists");throw e;}});
 apiRouter.delete("/labels/:id",async(req:Req,res)=>{const lid=id(req.params.id);if(!Number.isInteger(lid))return fail(res,400,"Invalid label ID");const l=await db.get<any>("SELECT project_id FROM labels WHERE id=?",lid);if(!l)return fail(res,404,"Label not found");if(!await guard(l.project_id,req,res,true))return;await db.run("DELETE FROM labels WHERE id=?",lid);res.status(204).end();});
 apiRouter.post("/tasks/:id/comments",async(req:Req,res)=>{const tid=id(req.params.id);if(!Number.isInteger(tid))return fail(res,400,"Invalid task ID");const t=await db.get<any>("SELECT project_id FROM tasks WHERE id=?",tid);if(!t)return fail(res,404,"Task not found");if(!await guard(t.project_id,req,res))return;const text=req.body?.text;if(typeof text!=="string"||!text.trim()||text.length>5000)return fail(res,400,"Comment must contain 1–5000 characters");res.status(201).json(await db.get("INSERT INTO comments(task_id,user_id,text) VALUES(?,?,?) RETURNING *",[tid,req.user!.id,text.trim()]));});
 apiRouter.get("/projects/:id/activity",async(req:Req,res)=>{const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;res.json(await db.all("SELECT a.*,u.name user_name,t.title task_title FROM activity_log a JOIN users u ON u.id=a.user_id JOIN tasks t ON t.id=a.task_id WHERE a.project_id=? ORDER BY a.created_at DESC LIMIT 200",pid));});
@@ -207,7 +209,7 @@ apiRouter.put("/labels/:id",async(req:Req,res)=>{
  const label=await db.get<any>("SELECT project_id FROM labels WHERE id=?",lid);if(!label)return fail(res,404,"Label not found");
  if(!await guard(label.project_id,req,res,true))return;
  const b=req.body||{};if(typeof b.name!=="string"||!b.name.trim()||!/^#[0-9a-fA-F]{6}$/.test(b.colour||""))return fail(res,400,"Invalid label data");
- try{res.json(await db.get("UPDATE labels SET name=?,colour=? WHERE id=? RETURNING *",[b.name.trim(),b.colour,lid]));}catch(e:any){if(e?.code==="SQLITE_CONSTRAINT_UNIQUE")return fail(res,409,"Label name already exists");throw e;}
+ try{res.json(await db.get("UPDATE labels SET name=?,colour=? WHERE id=? RETURNING *",[b.name.trim(),b.colour,lid]));}catch(e:any){if(isUniqueError(e))return fail(res,409,"Label name already exists");throw e;}
 });
 
 apiRouter.use((err:any,_req:Request,res:Response,_next:NextFunction)=>{console.error(err);res.status(500).json({error:"Internal server error"});});
