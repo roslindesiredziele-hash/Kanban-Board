@@ -44,6 +44,21 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(memberLogin.response.status, 200);
   const memberToken = memberLogin.data.token;
 
+  const ownProfile = await request("/me", "GET", undefined, memberToken);
+  assert.equal(ownProfile.response.status, 200);
+  const updatedProfile = await request("/me", "PATCH", {
+    name: "Updated Team Member", email: "member.updated@example.test", username: "member01"
+  }, memberToken);
+  assert.equal(updatedProfile.response.status, 200);
+  const changedPassword = await request("/me/password", "PUT", {
+    currentPassword: "StrongPassword2027!", newPassword: "UpdatedStrongPassword2027!"
+  }, memberToken);
+  assert.equal(changedPassword.response.status, 200);
+  const relogin = await request("/auth/login", "POST", {
+    login: "member01", password: "UpdatedStrongPassword2027!"
+  });
+  assert.equal(relogin.response.status, 200);
+
   const forbiddenProject = await request("/projects", "POST", {
     name: "Member project", description: "A project created by a non-manager member.", start_date: "2027-01-01", end_date: "2027-03-01"
   }, memberToken);
@@ -109,6 +124,10 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
 
   const removed = await request("/projects/" + projectId, "DELETE", undefined, managerToken);
   assert.equal(removed.response.status, 204);
+  const logout = await request("/auth/logout", "POST", {}, memberToken);
+  assert.equal(logout.response.status, 204);
+  const revoked = await request("/me", "GET", undefined, memberToken);
+  assert.equal(revoked.response.status, 401);
 });
 
 test.after(async () => {
