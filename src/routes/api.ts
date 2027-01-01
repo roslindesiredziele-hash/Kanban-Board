@@ -73,6 +73,18 @@ apiRouter.post("/projects/:id/archive",async(req:Req,res)=>{const pid=id(req.par
 apiRouter.get("/projects/:id/members",async(req:Req,res)=>{const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;res.json(await db.all("SELECT u.id,u.name,u.email,u.username,pm.role FROM project_members pm JOIN users u ON u.id=pm.user_id WHERE pm.project_id=? ORDER BY u.name",pid));});
 apiRouter.post("/projects/:id/members",async(req:Req,res)=>{const pid=id(req.params.id),uid=req.body?.userId;if(!Number.isInteger(pid)||!Number.isInteger(uid)||uid<=0)return fail(res,400,"Invalid IDs");if(!await guard(pid,req,res,true))return;if(!await db.get("SELECT id FROM users WHERE id=?",uid))return fail(res,404,"User not found");try{res.status(201).json(await db.get("INSERT INTO project_members(project_id,user_id,role) VALUES(?,?,'Member') RETURNING project_id AS projectId,user_id AS userId,role",[pid,uid]));}catch(e:any){if(e?.code?.startsWith("SQLITE_CONSTRAINT"))return fail(res,409,"Already a project member");throw e;}});
 
+apiRouter.delete("/projects/:id/members/:userId",async(req:Req,res)=>{
+ const pid=id(req.params.id),uid=id(req.params.userId);
+ if(!Number.isInteger(pid)||!Number.isInteger(uid))return fail(res,400,"Invalid ID");
+ if(!await guard(pid,req,res,true))return;
+ const p=await db.get<any>("SELECT owner_id FROM projects WHERE id=?",pid);
+ if(p.owner_id===uid)return fail(res,409,"Cannot remove project owner");
+ const assigned=await db.get<any>("SELECT COUNT(*) count FROM tasks WHERE project_id=? AND assignee_id=? AND status<>'done'",[pid,uid]);
+ if(assigned.count)return fail(res,409,"Reassign or complete this member's open tasks before removing them");
+ const result=await db.run("DELETE FROM project_members WHERE project_id=? AND user_id=?",[pid,uid]);
+ if(!result.changes)return fail(res,404,"Membership not found");
+ res.status(204).end();
+});
 const taskSelect="SELECT t.*,p.name project_name,u.name assignee_name,CASE WHEN t.due_date IS NOT NULL AND t.due_date<date('now') AND t.status<>'done' THEN 1 ELSE 0 END overdue,(SELECT group_concat(l.name,', ') FROM task_labels tl JOIN labels l ON l.id=tl.label_id WHERE tl.task_id=t.id) labels FROM tasks t LEFT JOIN users u ON u.id=t.assignee_id JOIN projects p ON p.id=t.project_id";
 apiRouter.get("/projects/:id/tasks",async(req:Req,res)=>{
  const pid=id(req.params.id);if(!Number.isInteger(pid))return fail(res,400,"Invalid project ID");if(!await guard(pid,req,res))return;
