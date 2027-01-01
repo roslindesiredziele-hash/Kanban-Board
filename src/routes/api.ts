@@ -54,6 +54,7 @@ apiRouter.put("/me/password",async(req:Req,res)=>{
  await db.run("UPDATE users SET passwordHash=? WHERE id=?",[await bcrypt.hash(b.newPassword,12),req.user!.id]);
  await db.run("DELETE FROM auth_sessions WHERE user_id=? AND token_hash<>?",[req.user!.id,hash((req.header("authorization")||"").slice(7))]);res.json({message:"Password changed"});
 });
+apiRouter.get("/users/directory",async(req:Req,res)=>{if(!["Administrator","Manager"].includes(req.user!.role))return fail(res,403,"Project manager permission required");res.json(await db.all("SELECT id,name,email,username,role FROM users WHERE id<>? AND role<>?",[req.user!.id,"Administrator"]));});
 apiRouter.get("/users",async(req:Req,res)=>{if(req.user!.role!=="Administrator")return fail(res,403,"Administrator role required");res.json(await db.all("SELECT id,name,email,username,role FROM users ORDER BY name"));});
 apiRouter.patch("/users/:id/role",async(req:Req,res)=>{if(req.user!.role!=="Administrator")return fail(res,403,"Administrator role required");const uid=id(req.params.id);if(!Number.isInteger(uid)||!["Administrator","Manager","Member"].includes(req.body?.role))return fail(res,400,"Invalid user ID or role");const u=await db.get("UPDATE users SET role=? WHERE id=? RETURNING id,name,email,username,role",[req.body.role,uid]);if(!u)return fail(res,404,"User not found");res.json(u);});
 
