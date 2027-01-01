@@ -60,7 +60,7 @@ This matrix is based on the teacher materials supplied in the conversation, the 
 | Frontend JavaScript syntax | Verified | frontend.test.ts parses inline script with node:vm |
 | Browser interaction and responsive behavior | Not verified | Must be manually tested in a browser on the user's machine |
 | Windows environment | Not verified | CI is Ubuntu; user should run npm ci/build/test on Windows |
-| Dependency audit | Partially verified | Production dependency audit is being run in CI; see latest run and its result before treating this as resolved |
+| Dependency audit | Verified | Full npm audit completed in GitHub Actions with 0 vulnerabilities after pinning the patched transitive tar release |
 | Existing user database upgrade | Implemented but unverified | New tables are created with IF NOT EXISTS; existing records are retained. Test migration against a copy of the user's existing SQLite file |
 | Full final defence rehearsal | Not verified | Demonstrate each role and all FR-B/FR-C flows locally |
 
