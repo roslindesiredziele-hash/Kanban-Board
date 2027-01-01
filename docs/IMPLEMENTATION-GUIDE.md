@@ -41,7 +41,7 @@ Global roles and project membership roles are separate:
 - Global role determines whether a user can create projects or administer all users.
 - project_members determines which projects a user can access and whether the user is a project manager inside that project.
 - Creating a project inserts its Owner membership in the same transaction as the project row.
-- The project owner can manage the project. A member can also receive project membership role Manager, but only if their global role is Manager.
+- The project owner can manage the project while their global role remains Manager. A member can also receive project membership role Manager, but only if their global role is Manager. If an administrator demotes the owner to Member, project-management privileges are removed; the administrator retains global access.
 - Administrators bypass project membership checks and can access every project.
 
 This is why the backend checks project membership on each project, task, label, comment and activity request. Hiding a button in the browser is not a security control by itself.
