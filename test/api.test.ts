@@ -94,6 +94,11 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const peerLogin = await request("/auth/login", "POST", { login: "peer01", password: "PeerPassword2027!" });
   assert.equal(peerLogin.response.status, 200);
   const peerToken = peerLogin.data.token;
+  const directory = await request("/users/directory", "GET", undefined, managerToken);
+  assert.equal(directory.response.status, 200);
+  assert.ok(directory.data.some((u: any) => u.username === "peer01"));
+  const memberDirectory = await request("/users/directory", "GET", undefined, memberToken);
+  assert.equal(memberDirectory.response.status, 403);
 
   const adminUsers = await request("/users", "GET", undefined, adminToken);
   assert.equal(adminUsers.response.status, 200);
