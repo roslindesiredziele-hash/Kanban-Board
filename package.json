@@ -27,7 +27,8 @@
     "build": "tsc",
     "dev": "tsx watch src/server.ts",
     "gfu": "tsx ads/genfake-users.ts",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "seed": "tsx src/seed.ts"
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",
