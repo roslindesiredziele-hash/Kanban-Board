@@ -95,6 +95,10 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.ok(adminUsers.data.some((u: any) => u.username === "peer01"));
   const promotePeer = await request("/users/" + peerRegistration.data.id + "/role", "PATCH", { role: "Manager" }, adminToken);
   assert.equal(promotePeer.response.status, 200);
+  const projectManagerRole = await request("/projects/" + projectId + "/members/" + peerRegistration.data.id, "PATCH", { role: "Manager" }, managerToken);
+  assert.equal(projectManagerRole.response.status, 200);
+  const projectMemberRole = await request("/projects/" + projectId + "/members/" + peerRegistration.data.id, "PATCH", { role: "Member" }, managerToken);
+  assert.equal(projectMemberRole.response.status, 200);
   const demotePeer = await request("/users/" + peerRegistration.data.id + "/role", "PATCH", { role: "Member" }, adminToken);
   assert.equal(demotePeer.response.status, 200);
   const visible = await request("/projects", "GET", undefined, memberToken);
@@ -171,6 +175,8 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.ok(projectActivity.data.length >= 3);
   const memberRemoval = await request("/projects/" + projectId + "/members/" + memberId, "DELETE", undefined, managerToken);
   assert.equal(memberRemoval.response.status, 204);
+  const managerDeleteTask = await request("/tasks/" + taskId, "DELETE", undefined, managerToken);
+  assert.equal(managerDeleteTask.response.status, 204);
   const labelRemoval = await request("/labels/" + label.data.id, "DELETE", undefined, managerToken);
   assert.equal(labelRemoval.response.status, 204);
 
