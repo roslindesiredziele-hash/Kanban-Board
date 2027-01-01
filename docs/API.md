@@ -28,10 +28,11 @@ Registration password policy: at least 12 characters and no more than 72 UTF-8 b
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | /users | List users (Administrator only) |
+| GET | /users/directory | List registered non-administrator users for project member selection (Project Manager/Administrator) |
 | PATCH | /users/:id/role | Change global role (Administrator only); role: Administrator, Manager or Member |
 | DELETE | /users/:id | Delete an eligible account (Administrator only) |
 
-A user who owns a project cannot be deleted until ownership/project constraints are resolved. An administrator cannot delete their own account through this route.
+A user who owns a project, created tasks or has activity history cannot be deleted through this route because those records retain foreign-key references. An administrator cannot delete their own account through this route.
 
 ## Projects and membership
 
