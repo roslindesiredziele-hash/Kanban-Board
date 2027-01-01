@@ -8,7 +8,7 @@ type User = { id:number; name:string; email:string; username:string; role:"Admin
 type Req = Request & { user?:User };
 const hash=(v:string)=>createHash("sha256").update(v).digest("hex");
 const fail=(r:Response,s:number,e:string)=>r.status(s).json({error:e});
-const isUniqueError=(e:any)=>isUniqueError(e)||(e?.code==="SQLITE_CONSTRAINT"&&/UNIQUE constraint failed/.test(e?.message||""));
+const isUniqueError=(e:any)=>e?.code==="SQLITE_CONSTRAINT_UNIQUE"||(e?.code==="SQLITE_CONSTRAINT"&&/UNIQUE constraint failed/.test(e?.message||""));
 const id=(v:string|string[])=>typeof v==="string"&&/^[1-9]\d*$/.test(v)?Number(v):NaN;
 const states=["todo","in progress","review","done"];
 const priorities=["low","medium","high","urgent"];
