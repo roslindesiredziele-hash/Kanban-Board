@@ -79,6 +79,12 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(comment.response.status, 201);
   const moved = await request("/tasks/" + taskId, "PUT", { status: "in progress" }, memberToken);
   assert.equal(moved.response.status, 200);
+  const invalidTransition = await request("/tasks/" + taskId, "PUT", { status: "done" }, memberToken);
+  assert.equal(invalidTransition.response.status, 403);
+  const movedBack = await request("/tasks/" + taskId, "PUT", { status: "todo" }, memberToken);
+  assert.equal(movedBack.response.status, 200);
+  const movedForwardAgain = await request("/tasks/" + taskId, "PUT", { status: "in progress" }, memberToken);
+  assert.equal(movedForwardAgain.response.status, 200);
 
   const deniedDelete = await request("/tasks/" + taskId, "DELETE", undefined, memberToken);
   assert.equal(deniedDelete.response.status, 403);
