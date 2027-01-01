@@ -2,7 +2,9 @@
 node_modules/
 
 # SQLite database
-data/app.sqlite3
+data/*.sqlite3
+data/*.db
+.env
 
 # Generated files
 dist/
