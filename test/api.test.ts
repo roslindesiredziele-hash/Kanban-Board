@@ -73,6 +73,16 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
 
   const addMember = await request("/projects/" + projectId + "/members", "POST", { userId: memberId }, managerToken);
   assert.equal(addMember.response.status, 201);
+
+  const peerRegistration = await request("/auth/register", "POST", {
+    name: "Peer Member", email: "peer@example.test", username: "peer01", password: "PeerPassword2027!"
+  });
+  assert.equal(peerRegistration.response.status, 201);
+  const peerAdd = await request("/projects/" + projectId + "/members", "POST", { userId: peerRegistration.data.id }, managerToken);
+  assert.equal(peerAdd.response.status, 201);
+  const peerLogin = await request("/auth/login", "POST", { login: "peer01", password: "PeerPassword2027!" });
+  assert.equal(peerLogin.response.status, 200);
+  const peerToken = peerLogin.data.token;
   const visible = await request("/projects", "GET", undefined, memberToken);
   assert.equal(visible.data.length, 1);
 
@@ -84,6 +94,11 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   }, managerToken);
   assert.equal(task.response.status, 201);
   const taskId = task.data.id;
+
+  const peerTaskEdit = await request("/tasks/" + taskId, "PUT", { title: "Peer-updated project workflow" }, peerToken);
+  assert.equal(peerTaskEdit.response.status, 200);
+  const peerCannotChangeStatus = await request("/tasks/" + taskId, "PUT", { status: "done" }, peerToken);
+  assert.equal(peerCannotChangeStatus.response.status, 403);
 
   const labelUpdate = await request("/labels/" + label.data.id, "PUT", { name: "Quality", colour: "#0f766e" }, managerToken);
   assert.equal(labelUpdate.response.status, 200);
