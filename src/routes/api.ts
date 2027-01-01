@@ -119,7 +119,7 @@ apiRouter.put("/tasks/:id",async(req:Req,res)=>{
  const b=req.body||{},status=b.status??old.status,title=b.title??old.title,description=b.description??old.description,priority=b.priority??old.priority;
  const due=b.due_date===undefined?old.due_date:b.due_date,assignee=b.assignee_id===undefined?old.assignee_id:b.assignee_id;
  if(!states.includes(status)||!priorities.includes(priority)||typeof title!=="string"||!title.trim()||typeof description!=="string"||!validDate(due)||!Array.isArray(b.labelIds??[]))return fail(res,400,"Invalid task data");
- if(b.status!==undefined&&status!==old.status&&!a.manager&&(old.assignee_id!==req.user!.id||!transitions[old.status].includes(status)))return fail(res,403,"Only the assignee may make an allowed status transition");
+ if(b.status!==undefined&&status!==old.status){if(!a.manager&&old.assignee_id!==req.user!.id)return fail(res,403,"Only the assignee may change task status");if(!transitions[old.status].includes(status))return fail(res,409,"Status transition is not allowed");}
  if(assignee!=null&&!await db.get("SELECT 1 FROM project_members WHERE project_id=? AND user_id=?",[old.project_id,assignee]))return fail(res,400,"Assignee must be a project member");
  if(b.labelIds!==undefined&&!a.manager)return fail(res,403,"Only project managers can change task labels");
  await db.exec("BEGIN");
