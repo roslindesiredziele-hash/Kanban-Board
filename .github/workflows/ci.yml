@@ -2,12 +2,12 @@ name: Backend CI
 
 on:
   push:
-    branches: [master, main, "ci/**"]
+    branches: [master, main, "ci/**", "feature/**"]
   pull_request:
     branches: [master, main]
 
 jobs:
-  typecheck:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -19,3 +19,5 @@ jobs:
         run: npm ci
       - name: Compile TypeScript
         run: npm run build
+      - name: Run API integration tests
+        run: npm test
