@@ -24,6 +24,7 @@ test("demo seed creates the required WAD-18 demo dataset", async () => {
       const members = await db.get<any>("SELECT COUNT(*) count FROM users WHERE role='Member'");
       const projects = await db.get<any>("SELECT COUNT(*) count FROM projects");
       const archived = await db.get<any>("SELECT COUNT(*) count FROM projects WHERE status='Archived'");
+      const membershipSets = await db.all<any>("SELECT project_id,group_concat(user_id) users FROM project_members GROUP BY project_id");
       const tasks = await db.get<any>("SELECT COUNT(*) count FROM tasks");
       const comments = await db.get<any>("SELECT COUNT(*) count FROM comments");
       const labels = await db.get<any>("SELECT COUNT(*) count FROM labels");
@@ -35,6 +36,8 @@ test("demo seed creates the required WAD-18 demo dataset", async () => {
       assert.equal(members.count, 6);
       assert.equal(projects.count, 3);
       assert.equal(archived.count, 1);
+      assert.equal(membershipSets.length, 3);
+      assert.equal(new Set(membershipSets.map((row: any) => row.users)).size, 3);
       assert.equal(tasks.count, 25);
       assert.equal(comments.count, 25);
       assert.equal(labels.count, 12);
