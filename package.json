@@ -1,13 +1,14 @@
 {
   "name": "kanban-board",
   "version": "1.0.0",
-  "description": " Kanban board application built with Angular, Express.js, SQLite and TypeScript",
+  "description": "Standalone WAD-18 team project board using AngularJS, Express.js and SQLite",
   "keywords": [
     "kanban",
     "typescript",
-    "angular",
+    "angularjs",
     "express",
-    "sqlite"
+    "sqlite",
+    "wad-18"
   ],
   "homepage": "https://github.com/roslindesiredziele-hash/Kanban-Board#readme",
   "bugs": {
@@ -22,11 +23,11 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx --test test/*.test.ts",
     "build": "tsc",
     "dev": "tsx watch src/server.ts",
     "gfu": "tsx ads/genfake-users.ts",
-    "start": "tsc src/server.ts"
+    "start": "node dist/server.js"
   },
   "dependencies": {
     "@faker-js/faker": "^10.6.0",
