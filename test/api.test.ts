@@ -113,6 +113,13 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(demotePeer.response.status, 200);
   const visible = await request("/projects", "GET", undefined, memberToken);
   assert.equal(visible.data.length, 1);
+  const memberProjectEdit = await request("/projects/" + projectId, "PUT", {
+    name: "Unauthorized update", description: "A team member must not change project settings.",
+    start_date: "2027-01-01", end_date: "2027-03-01", status: "Active"
+  }, memberToken);
+  assert.equal(memberProjectEdit.response.status, 403);
+  const memberLabelCreate = await request("/projects/" + projectId + "/labels", "POST", { name: "Forbidden" }, memberToken);
+  assert.equal(memberLabelCreate.response.status, 403);
   const adminProjectList = await request("/projects", "GET", undefined, adminToken);
   assert.equal(adminProjectList.data.length, 1);
 
@@ -132,6 +139,8 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
 
   const peerTaskEdit = await request("/tasks/" + taskId, "PUT", { title: "Peer-updated project workflow" }, peerToken);
   assert.equal(peerTaskEdit.response.status, 200);
+  const peerLabelEdit = await request("/tasks/" + taskId, "PUT", { labelIds: [] }, peerToken);
+  assert.equal(peerLabelEdit.response.status, 403);
   const peerCannotChangeStatus = await request("/tasks/" + taskId, "PUT", { status: "done" }, peerToken);
   assert.equal(peerCannotChangeStatus.response.status, 403);
 
