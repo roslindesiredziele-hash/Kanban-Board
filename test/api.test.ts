@@ -203,6 +203,7 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const updatedActivity = await request("/tasks/" + taskId, "GET", undefined, managerToken);
   assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "assignee_id"));
   assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "due_date"));
+  assert.ok(updatedActivity.data.activity.some((item: any) => item.user_id === managerLogin.data.user.id && item.created_at));
   const projectActivity = await request("/projects/" + projectId + "/activity", "GET", undefined, managerToken);
   assert.ok(projectActivity.data.length >= 3);
   const memberRemoval = await request("/projects/" + projectId + "/members/" + memberId, "DELETE", undefined, managerToken);
