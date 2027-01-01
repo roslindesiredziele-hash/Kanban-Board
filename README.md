@@ -76,7 +76,7 @@ This implementation selects **C1 Search and filtering** and **C2 Activity log**.
 
 The API base path is /api. Except for registration and login, endpoints require Authorization: Bearer token.
 
-See docs/API.md, docs/PERMISSIONS.md and docs/ERD.md.
+See docs/API.md, docs/PERMISSIONS.md, docs/ERD.md, docs/REQUIREMENTS-TRACEABILITY.md and docs/IMPLEMENTATION-GUIDE.md.
 
 ## Database
 

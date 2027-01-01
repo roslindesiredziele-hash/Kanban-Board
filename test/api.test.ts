@@ -75,6 +75,16 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   }, managerToken);
   assert.equal(created.response.status, 201);
   const projectId = created.data.id;
+  const managerRecord = await db.get<any>("SELECT id FROM users WHERE username='manager01'");
+  const demoteOwner = await request("/users/" + managerRecord.id + "/role", "PATCH", { role: "Member" }, adminToken);
+  assert.equal(demoteOwner.response.status, 200);
+  const formerOwnerUpdate = await request("/projects/" + projectId, "PUT", {
+    name: "Former owner update", description: "A demoted global member cannot change project settings.",
+    start_date: "2027-01-01", end_date: "2027-03-01", status: "Active"
+  }, managerToken);
+  assert.equal(formerOwnerUpdate.response.status, 403);
+  const restoreOwner = await request("/users/" + managerRecord.id + "/role", "PATCH", { role: "Manager" }, adminToken);
+  assert.equal(restoreOwner.response.status, 200);
   const projectUpdate = await request("/projects/" + projectId, "PUT", {
     name: "Course Kanban Updated", description: "Updated project details for the WAD-18 integration test.",
     start_date: "2027-01-01", end_date: "2027-03-01", status: "Active"
@@ -113,6 +123,13 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(demotePeer.response.status, 200);
   const visible = await request("/projects", "GET", undefined, memberToken);
   assert.equal(visible.data.length, 1);
+  const memberProjectEdit = await request("/projects/" + projectId, "PUT", {
+    name: "Unauthorized update", description: "A team member must not change project settings.",
+    start_date: "2027-01-01", end_date: "2027-03-01", status: "Active"
+  }, memberToken);
+  assert.equal(memberProjectEdit.response.status, 403);
+  const memberLabelCreate = await request("/projects/" + projectId + "/labels", "POST", { name: "Forbidden" }, memberToken);
+  assert.equal(memberLabelCreate.response.status, 403);
   const adminProjectList = await request("/projects", "GET", undefined, adminToken);
   assert.equal(adminProjectList.data.length, 1);
 
@@ -124,9 +141,16 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   }, managerToken);
   assert.equal(task.response.status, 201);
   const taskId = task.data.id;
+  const invalidAssignee = await request("/projects/" + projectId + "/tasks", "POST", {
+    title: "Invalid assignee task", description: "The assignee is not a member of this project.",
+    priority: "medium", assignee_id: 99999
+  }, managerToken);
+  assert.equal(invalidAssignee.response.status, 400);
 
   const peerTaskEdit = await request("/tasks/" + taskId, "PUT", { title: "Peer-updated project workflow" }, peerToken);
   assert.equal(peerTaskEdit.response.status, 200);
+  const peerLabelEdit = await request("/tasks/" + taskId, "PUT", { labelIds: [] }, peerToken);
+  assert.equal(peerLabelEdit.response.status, 403);
   const peerCannotChangeStatus = await request("/tasks/" + taskId, "PUT", { status: "done" }, peerToken);
   assert.equal(peerCannotChangeStatus.response.status, 403);
 
@@ -166,8 +190,16 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(managerSkip.response.status, 409);
   const reviewed = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
   assert.equal(reviewed.response.status, 200);
+  const returnedToProgress = await request("/tasks/" + taskId, "PUT", { status: "in progress" }, managerToken);
+  assert.equal(returnedToProgress.response.status, 200);
+  const reviewedAgain = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
+  assert.equal(reviewedAgain.response.status, 200);
   const completed = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
   assert.equal(completed.response.status, 200);
+  const reopened = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
+  assert.equal(reopened.response.status, 200);
+  const completedAgain = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
+  assert.equal(completedAgain.response.status, 200);
   const myTasks = await request("/my-tasks", "GET", undefined, memberToken);
   assert.equal(myTasks.data.length, 1);
   assert.equal(myTasks.data[0].status, "done");
@@ -181,6 +213,7 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const updatedActivity = await request("/tasks/" + taskId, "GET", undefined, managerToken);
   assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "assignee_id"));
   assert.ok(updatedActivity.data.activity.some((item: any) => item.field === "due_date"));
+  assert.ok(updatedActivity.data.activity.some((item: any) => item.user_id === managerLogin.data.user.id && item.created_at));
   const projectActivity = await request("/projects/" + projectId + "/activity", "GET", undefined, managerToken);
   assert.ok(projectActivity.data.length >= 3);
   const memberRemoval = await request("/projects/" + projectId + "/members/" + memberId, "DELETE", undefined, managerToken);
