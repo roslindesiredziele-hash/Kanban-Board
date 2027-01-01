@@ -168,7 +168,7 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   assert.equal(board.data.total, 1);
   assert.equal(board.data.items[0].overdue, 1);
 
-  const advancedFilter = await request("/projects/" + projectId + "/tasks?assignee=" + memberId + "&label=" + label.data.id + "&dueBefore=2026-12-31&sort=title&order=asc&page=1&limit=1", "GET", undefined, memberToken);
+  const advancedFilter = await request("/projects/" + projectId + "/tasks?assignee=" + memberId + "&label=" + label.data.id + "&dueAfter=2026-11-30&dueBefore=2026-12-31&sort=title&order=asc&page=1&limit=1", "GET", undefined, memberToken);
   assert.equal(advancedFilter.response.status, 200);
   assert.equal(advancedFilter.data.total, 1);
   const firstPage = await request("/projects/" + projectId + "/tasks?q=workflow&sort=title&order=asc&page=1&limit=1", "GET", undefined, memberToken);
