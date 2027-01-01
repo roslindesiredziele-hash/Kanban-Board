@@ -133,7 +133,7 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
   const moved = await request("/tasks/" + taskId, "PUT", { status: "in progress" }, memberToken);
   assert.equal(moved.response.status, 200);
   const invalidTransition = await request("/tasks/" + taskId, "PUT", { status: "done" }, memberToken);
-  assert.equal(invalidTransition.response.status, 403);
+  assert.equal(invalidTransition.response.status, 409);
   const movedBack = await request("/tasks/" + taskId, "PUT", { status: "todo" }, memberToken);
   assert.equal(movedBack.response.status, 200);
   const movedForwardAgain = await request("/tasks/" + taskId, "PUT", { status: "in progress" }, memberToken);
@@ -148,6 +148,8 @@ test("WAD-18 authentication, project membership, tasks, comments, labels and act
 
   const blockedDelete = await request("/projects/" + projectId, "DELETE", undefined, managerToken);
   assert.equal(blockedDelete.response.status, 409);
+  const reviewed = await request("/tasks/" + taskId, "PUT", { status: "review" }, managerToken);
+  assert.equal(reviewed.response.status, 200);
   const completed = await request("/tasks/" + taskId, "PUT", { status: "done" }, managerToken);
   assert.equal(completed.response.status, 200);
   const myTasks = await request("/my-tasks", "GET", undefined, memberToken);
