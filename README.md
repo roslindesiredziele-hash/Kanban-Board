@@ -13,6 +13,8 @@ A standalone full-stack implementation of the University of Łódź WAD-18 assig
 
 This is **Path B**, a standalone application. The Angular frontend and Express API are built and served by the same Node.js application. Hash-based routing means client-side navigation does not require special server rewrite rules.
 
+**Framework note:** the written common assignment uses the term *AngularJS*, while the laboratory and lecture project use modern Angular. This branch follows the modern Angular framework taught in class, based on that course context; the wording difference is recorded in `docs/REQUIREMENTS-TRACEABILITY.md`.
+
 ## Setup
 
 Requirements: Node.js 22.12+ and npm.
