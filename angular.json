@@ -12,7 +12,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": { "base": "public", "browser": "" },
+            "outputPath": "dist/kanban-frontend",
             "index": "frontend/src/index.html",
             "browser": "frontend/src/main.ts",
             "polyfills": ["zone.js"],
@@ -23,9 +23,7 @@
           },
           "configurations": {
             "production": {
-              "budgets": [
-                { "type": "initial", "maximumWarning": "900kB", "maximumError": "1.5MB" }
-              ],
+              "budgets": [{ "type": "initial", "maximumWarning": "900kB", "maximumError": "1.5MB" }],
               "outputHashing": "all"
             },
             "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
