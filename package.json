@@ -2,10 +2,22 @@
   "name": "kanban-board",
   "version": "1.1.0",
   "description": "WAD-18 team project board using Angular, Express.js and SQLite",
-  "keywords": ["kanban", "angular", "typescript", "express", "sqlite", "wad-18"],
+  "keywords": [
+    "kanban",
+    "angular",
+    "typescript",
+    "express",
+    "sqlite",
+    "wad-18"
+  ],
   "homepage": "https://github.com/roslindesiredziele-hash/Kanban-Board#readme",
-  "bugs": { "url": "https://github.com/roslindesiredziele-hash/Kanban-Board/issues" },
-  "repository": { "type": "git", "url": "git+https://github.com/roslindesiredziele-hash/Kanban-Board.git" },
+  "bugs": {
+    "url": "https://github.com/roslindesiredziele-hash/Kanban-Board/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/roslindesiredziele-hash/Kanban-Board.git"
+  },
   "license": "ISC",
   "author": "Desire Roslin Dziele",
   "type": "module",
@@ -33,7 +45,11 @@
     "tslib": "^2.8.1",
     "zone.js": "~0.16.0"
   },
-  "allowScripts": { "sqlite3@6.0.1": true, "esbuild@0.28.2": true, "bcrypt@6.0.0": true },
+  "allowScripts": {
+    "sqlite3@6.0.1": true,
+    "esbuild@0.28.2": true,
+    "bcrypt@6.0.0": true
+  },
   "devDependencies": {
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
@@ -42,7 +58,10 @@
     "@types/morgan": "^1.9.10",
     "@types/node": "^22.15.0",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.0"
+    "typescript": "^6.0.0",
+    "@angular/compiler-cli": "^22.3.2"
   },
-  "overrides": { "tar": "^8.2.3" }
+  "overrides": {
+    "tar": "^8.2.3"
+  }
 }
