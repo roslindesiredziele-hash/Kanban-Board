@@ -1,57 +1,48 @@
 {
   "name": "kanban-board",
-  "version": "1.0.0",
-  "description": "Standalone WAD-18 team project board using AngularJS, Express.js and SQLite",
-  "keywords": [
-    "kanban",
-    "typescript",
-    "angularjs",
-    "express",
-    "sqlite",
-    "wad-18"
-  ],
+  "version": "1.1.0",
+  "description": "WAD-18 team project board using Angular, Express.js and SQLite",
+  "keywords": ["kanban", "angular", "typescript", "express", "sqlite", "wad-18"],
   "homepage": "https://github.com/roslindesiredziele-hash/Kanban-Board#readme",
-  "bugs": {
-    "url": "https://github.com/roslindesiredziele-hash/Kanban-Board/issues"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/roslindesiredziele-hash/Kanban-Board.git"
-  },
+  "bugs": { "url": "https://github.com/roslindesiredziele-hash/Kanban-Board/issues" },
+  "repository": { "type": "git", "url": "git+https://github.com/roslindesiredziele-hash/Kanban-Board.git" },
   "license": "ISC",
   "author": "Desire Roslin Dziele",
   "type": "module",
-  "main": "index.js",
   "scripts": {
     "test": "tsx --test test/*.test.ts",
-    "build": "tsc",
+    "build": "ng build && tsc -p tsconfig.backend.json",
     "dev": "tsx watch src/server.ts",
-    "gfu": "tsx ads/genfake-users.ts",
     "start": "node dist/server.js",
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
+    "@angular/common": "^20.3.0",
+    "@angular/compiler": "^20.3.0",
+    "@angular/core": "^20.3.0",
+    "@angular/forms": "^20.3.0",
+    "@angular/platform-browser": "^20.3.0",
+    "@angular/router": "^20.3.0",
     "@faker-js/faker": "^10.6.0",
     "bcrypt": "^6.0.0",
     "express": "^5.3.0",
     "morgan": "^1.12.1",
+    "rxjs": "~7.8.2",
     "sqlite": "^5.1.1",
-    "sqlite3": "^6.0.1"
+    "sqlite3": "^6.0.1",
+    "tslib": "^2.8.1",
+    "zone.js": "~0.15.1"
   },
-  "allowScripts": {
-    "sqlite3@6.0.1": true,
-    "esbuild@0.28.2": true,
-    "bcrypt@6.0.0": true
-  },
+  "allowScripts": { "sqlite3@6.0.1": true, "esbuild@0.28.2": true, "bcrypt@6.0.0": true },
   "devDependencies": {
+    "@angular/build": "^20.3.0",
+    "@angular/cli": "^20.3.0",
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.6",
     "@types/morgan": "^1.9.10",
-    "@types/node": "^26.6.6",
+    "@types/node": "^22.15.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "~5.9.3"
   },
-  "overrides": {
-    "tar": "^8.2.3"
-  }
+  "overrides": { "tar": "^8.2.3" }
 }
