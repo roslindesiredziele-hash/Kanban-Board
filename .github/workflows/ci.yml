@@ -1,4 +1,4 @@
-name: Backend CI
+name: Full-stack CI
 
 on:
   push:
@@ -19,10 +19,10 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install dependencies
-        run: npm ci
+        run: npm install
       - name: Audit dependencies
         run: npm audit
-      - name: Compile TypeScript
+      - name: Build Angular frontend and Express backend
         run: npm run build
-      - name: Run API integration tests
+      - name: Run integration tests
         run: npm test
