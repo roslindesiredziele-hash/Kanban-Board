@@ -4,7 +4,7 @@ A standalone full-stack implementation of the University of Łódź WAD-18 assig
 
 ## Technology and architecture
 
-- **Frontend:** modern Angular 20, TypeScript, standalone components, Angular Router, template-driven forms and HttpClient.
+- **Frontend:** modern Angular 22, TypeScript, standalone components, Angular Router, template-driven forms and HttpClient.
 - **Backend:** Node.js, TypeScript and Express.js REST API.
 - **Database:** SQLite3.
 - **Authentication:** bearer-token sessions stored as SHA-256 token hashes; passwords are bcrypt hashes.
