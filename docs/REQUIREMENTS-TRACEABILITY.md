@@ -6,7 +6,7 @@ This matrix is based on the teacher materials supplied in the conversation, the 
 
 | ID | Requirement | Source / priority | Classification | Implementation | Verification |
 |---|---|---|---|---|---|
-| TECH-01 | Standalone Path B; Node.js + Express.js, SQLite3, browser Angular | Official assignment; confirmed Path B | Mandatory | src/server.ts, src/app.ts, src/db.ts, frontend/src/main.ts and Angular standalone components | Linux and Windows CI builds pass; Angular bootstrap and component-structure test passes; browser not manually exercised |
+| TECH-01 | Standalone Path B; Node.js + Express.js, SQLite3 and browser-based AngularJS (the assignment's wording) | Official assignment; confirmed Path B | Framework interpretation: modern Angular chosen because it is used in the lecturer's labs and lecture project, and the user reports no explicit prohibition | src/server.ts, src/app.ts, src/db.ts, frontend/src/main.ts and Angular standalone components | Angular CI build still needs a successful run; browser not manually exercised |
 | TECH-02 | Parameterized SQL and separated REST/backend/database responsibilities | Official technical requirements | Mandatory | src/routes/api.ts, src/db.ts | Integration tests and code review; no dedicated SQL injection fuzz test |
 | TECH-03 | Source, ERD, permission matrix and API documentation | Teacher deliverables | Mandatory | Repository, docs/ERD.md, docs/PERMISSIONS.md, docs/API.md | All deliverable files exist; review against the final browser behavior remains |
 
